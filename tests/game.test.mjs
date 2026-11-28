@@ -150,7 +150,7 @@ test("manifest stages preserve valid lane geometry and scale past twenty tracks"
   const wilds = manifest.tracks.find((track) => track.id === "prehistoric-wilds");
   for (const track of manifest.tracks.slice(4)) {
     assert.deepEqual(track, { ...wilds, id: track.id, displayName: track.displayName,
-      layers: { ...wilds.layers, background: `assets/tracks/${track.id}/${track.id}-panning-background.png` } });
+      layers: { ...wilds.layers, background: `assets/tracks/${track.id}/${track.id}-panning-background.webp` } });
   }
   const sharedLaneBaselines = [443.25, 415.5, 387.75, 360, 471];
   const sharedRaceLine = { startX: 114, finishX: 1977 };
@@ -166,15 +166,15 @@ test("manifest stages preserve valid lane geometry and scale past twenty tracks"
   assert.ok(manifest.tracks.every((track) => JSON.stringify(track.lanePaths[4]) === JSON.stringify({ start: { x: 114, y: 471 }, finish: { x: 1977, y: 471 } })));
   manifest.tracks.forEach((track) => {
     const background = readFileSync(new URL(`../${track.layers.background}`, import.meta.url));
-    assert.equal(background.readUInt32BE(16), track.worldSize.width, `${track.id} background width must match worldSize`);
-    assert.equal(background.readUInt32BE(20), track.worldSize.height, `${track.id} background height must match worldSize`);
+    assert.equal(background.toString("ascii", 8, 16), "WEBPVP8 ");
+    assert.equal(background.readUInt16LE(26) & 0x3fff, track.worldSize.width, `${track.id} background width must match worldSize`);
+    assert.equal(background.readUInt16LE(28) & 0x3fff, track.worldSize.height, `${track.id} background height must match worldSize`);
     assert.deepEqual(track.viewportSize, { width: 1530, height: 724 });
     assert.deepEqual(track.worldSize, { width: 2172, height: 724 });
     assert.deepEqual(track.camera.startCenter, { x: 762, y: 362 });
     assert.deepEqual(track.camera.endCenter, { x: 1408, y: 362 });
   });
   const renderer = readFileSync(new URL("../src/renderer.js", import.meta.url), "utf8");
-  assert.match(renderer, /manifest\.tracks\.flatMap/);
   assert.match(renderer, /setTrack\(id\)/);
 });
 test("paused races can restart and perfect races expose replaceable celebration art", () => {
@@ -190,10 +190,16 @@ test("paused races can restart and perfect races expose replaceable celebration 
 test("asset filenames include their manifest IDs", () => {
   const manifest = JSON.parse(readFileSync(new URL("../assets/manifest.json", import.meta.url), "utf8"));
   manifest.characters.forEach((character) => {
-    assert.match(character.portrait, new RegExp(`/${character.id}-${"portrait"}\\.png(?:\\?v=\\d+)?$`));
-    Object.entries(character.animations).forEach(([state, animation]) => assert.match(animation.file, new RegExp(`/${character.id}-${state}\\.png(?:\\?v=\\d+)?$`)));
+    assert.match(character.portrait, new RegExp(`/${character.id}-portrait\\.webp(?:\\?v=\\d+)?$`));
+    for (const [state, animation] of Object.entries(character.animations)) {
+      assert.match(animation.file, new RegExp(`/${character.id}-(?:portrait|${state})\\.webp(?:\\?v=\\d+)?$`));
+      if (animation.file === character.portrait) {
+        const master = pose => readFileSync(new URL(`../assets/characters/${character.id}/${character.id}-${pose}.png`, import.meta.url));
+        assert.ok(master(state).equals(master("portrait")), `Distinct ${state} artwork must not use the shared portrait`);
+      }
+    }
   });
-  manifest.tracks.forEach((track) => assert.match(track.layers.background, new RegExp(`/${track.id}-(?:panning-)?background\\.png$`)));
+  manifest.tracks.forEach((track) => assert.match(track.layers.background, new RegExp(`/${track.id}-(?:panning-)?background\\.webp$`)));
 });
 test("rival pace adjustment is bounded, understandable, and preserves field variation", () => {
   assert.equal(clampAiPace(-99), -20);
@@ -321,8 +327,8 @@ test("wide tracks use a world camera so racers stay attached to the panning stag
   const prehistoric = manifest.tracks.find((track) => track.id === "prehistoric-wilds");
   const renderer = readFileSync(new URL("../src/renderer.js", import.meta.url), "utf8");
   const guide = readFileSync(new URL("../ASSET_GUIDE.md", import.meta.url), "utf8");
-  assert.equal(manifest.tracks[0].layers.background, "assets/tracks/prehistoric-winter/prehistoric-winter-panning-background.png");
-  assert.equal(prehistoric.layers.background, "assets/tracks/prehistoric-wilds/prehistoric-wilds-panning-background.png");
+  assert.equal(manifest.tracks[0].layers.background, "assets/tracks/prehistoric-winter/prehistoric-winter-panning-background.webp");
+  assert.equal(prehistoric.layers.background, "assets/tracks/prehistoric-wilds/prehistoric-wilds-panning-background.webp");
   assert.deepEqual(prehistoric.viewportSize, { width: 1530, height: 724 });
   assert.deepEqual(prehistoric.worldSize, { width: 2172, height: 724 });
   assert.equal(prehistoric.camera.followAfter, "midpoint");

@@ -19,32 +19,32 @@
                                       },
                            "animations":  {
                                               "idle":  {
-                                                           "file":  "assets/characters/nova/nova-idle.png",
+                                                           "file":  "assets/characters/nova/nova-portrait.webp",
                                                            "frames":  1,
                                                            "fps":  2
                                                        },
                                               "run":  {
-                                                          "file":  "assets/characters/nova/nova-run.png",
+                                                          "file":  "assets/characters/nova/nova-portrait.webp",
                                                           "frames":  1,
                                                           "fps":  9
                                                       },
                                               "boost":  {
-                                                            "file":  "assets/characters/nova/nova-boost.png",
+                                                            "file":  "assets/characters/nova/nova-portrait.webp",
                                                             "frames":  1,
                                                             "fps":  12
                                                         },
                                               "win":  {
-                                                          "file":  "assets/characters/nova/nova-win.png",
+                                                          "file":  "assets/characters/nova/nova-portrait.webp",
                                                           "frames":  1,
                                                           "fps":  4
                                                       },
                                               "lose":  {
-                                                           "file":  "assets/characters/nova/nova-lose.png",
+                                                           "file":  "assets/characters/nova/nova-portrait.webp",
                                                            "frames":  1,
                                                            "fps":  3
                                                        }
                                           },
-                           "portrait":  "assets/characters/nova/nova-portrait.png",
+                           "portrait":  "assets/characters/nova/nova-portrait.webp",
                            "playerScale":  1.14,
                            "footAnchorY":  856
                        },
@@ -62,32 +62,32 @@
                                       },
                            "animations":  {
                                               "idle":  {
-                                                           "file":  "assets/characters/bolt/bolt-idle.png",
+                                                           "file":  "assets/characters/bolt/bolt-portrait.webp",
                                                            "frames":  1,
                                                            "fps":  2
                                                        },
                                               "run":  {
-                                                          "file":  "assets/characters/bolt/bolt-run.png",
+                                                          "file":  "assets/characters/bolt/bolt-portrait.webp",
                                                           "frames":  1,
                                                           "fps":  9
                                                       },
                                               "boost":  {
-                                                            "file":  "assets/characters/bolt/bolt-boost.png",
+                                                            "file":  "assets/characters/bolt/bolt-portrait.webp",
                                                             "frames":  1,
                                                             "fps":  12
                                                         },
                                               "win":  {
-                                                          "file":  "assets/characters/bolt/bolt-win.png",
+                                                          "file":  "assets/characters/bolt/bolt-portrait.webp",
                                                           "frames":  1,
                                                           "fps":  4
                                                       },
                                               "lose":  {
-                                                           "file":  "assets/characters/bolt/bolt-lose.png",
+                                                           "file":  "assets/characters/bolt/bolt-portrait.webp",
                                                            "frames":  1,
                                                            "fps":  3
                                                        }
                                           },
-                           "portrait":  "assets/characters/bolt/bolt-portrait.png",
+                           "portrait":  "assets/characters/bolt/bolt-portrait.webp",
                            "playerScale":  1.14,
                            "footAnchorY":  855
                        },
@@ -105,32 +105,32 @@
                                       },
                            "animations":  {
                                               "idle":  {
-                                                           "file":  "assets/characters/moss/moss-idle.png",
+                                                           "file":  "assets/characters/moss/moss-portrait.webp",
                                                            "frames":  1,
                                                            "fps":  2
                                                        },
                                               "run":  {
-                                                          "file":  "assets/characters/moss/moss-run.png",
+                                                          "file":  "assets/characters/moss/moss-portrait.webp",
                                                           "frames":  1,
                                                           "fps":  9
                                                       },
                                               "boost":  {
-                                                            "file":  "assets/characters/moss/moss-boost.png",
+                                                            "file":  "assets/characters/moss/moss-portrait.webp",
                                                             "frames":  1,
                                                             "fps":  12
                                                         },
                                               "win":  {
-                                                          "file":  "assets/characters/moss/moss-win.png",
+                                                          "file":  "assets/characters/moss/moss-portrait.webp",
                                                           "frames":  1,
                                                           "fps":  4
                                                       },
                                               "lose":  {
-                                                           "file":  "assets/characters/moss/moss-lose.png",
+                                                           "file":  "assets/characters/moss/moss-portrait.webp",
                                                            "frames":  1,
                                                            "fps":  3
                                                        }
                                           },
-                           "portrait":  "assets/characters/moss/moss-portrait.png",
+                           "portrait":  "assets/characters/moss/moss-portrait.webp",
                            "playerScale":  1.14,
                            "footAnchorY":  846
                        },
@@ -148,32 +148,32 @@
                                       },
                            "animations":  {
                                               "idle":  {
-                                                           "file":  "assets/characters/ember/ember-idle.png",
+                                                           "file":  "assets/characters/ember/ember-portrait.webp",
                                                            "frames":  1,
                                                            "fps":  2
                                                        },
                                               "run":  {
-                                                          "file":  "assets/characters/ember/ember-run.png",
+                                                          "file":  "assets/characters/ember/ember-portrait.webp",
                                                           "frames":  1,
                                                           "fps":  9
                                                       },
                                               "boost":  {
-                                                            "file":  "assets/characters/ember/ember-boost.png",
+                                                            "file":  "assets/characters/ember/ember-portrait.webp",
                                                             "frames":  1,
                                                             "fps":  12
                                                         },
                                               "win":  {
-                                                          "file":  "assets/characters/ember/ember-win.png",
+                                                          "file":  "assets/characters/ember/ember-portrait.webp",
                                                           "frames":  1,
                                                           "fps":  4
                                                       },
                                               "lose":  {
-                                                           "file":  "assets/characters/ember/ember-lose.png",
+                                                           "file":  "assets/characters/ember/ember-portrait.webp",
                                                            "frames":  1,
                                                            "fps":  3
                                                        }
                                           },
-                           "portrait":  "assets/characters/ember/ember-portrait.png",
+                           "portrait":  "assets/characters/ember/ember-portrait.webp",
                            "playerScale":  1.14,
                            "footAnchorY":  832
                        },
@@ -191,32 +191,32 @@
                                       },
                            "animations":  {
                                               "idle":  {
-                                                           "file":  "assets/characters/pixel/pixel-idle.png?v=1784948280",
+                                                           "file":  "assets/characters/pixel/pixel-portrait.webp?v=1784948280",
                                                            "frames":  1,
                                                            "fps":  2
                                                        },
                                               "run":  {
-                                                          "file":  "assets/characters/pixel/pixel-run.png?v=1784948280",
+                                                          "file":  "assets/characters/pixel/pixel-portrait.webp?v=1784948280",
                                                           "frames":  1,
                                                           "fps":  9
                                                       },
                                               "boost":  {
-                                                            "file":  "assets/characters/pixel/pixel-boost.png?v=1784948280",
+                                                            "file":  "assets/characters/pixel/pixel-portrait.webp?v=1784948280",
                                                             "frames":  1,
                                                             "fps":  12
                                                         },
                                               "win":  {
-                                                          "file":  "assets/characters/pixel/pixel-win.png?v=1784948280",
+                                                          "file":  "assets/characters/pixel/pixel-portrait.webp?v=1784948280",
                                                           "frames":  1,
                                                           "fps":  4
                                                       },
                                               "lose":  {
-                                                           "file":  "assets/characters/pixel/pixel-lose.png?v=1784948280",
+                                                           "file":  "assets/characters/pixel/pixel-portrait.webp?v=1784948280",
                                                            "frames":  1,
                                                            "fps":  3
                                                        }
                                           },
-                           "portrait":  "assets/characters/pixel/pixel-portrait.png?v=1784948280",
+                           "portrait":  "assets/characters/pixel/pixel-portrait.webp?v=1784948280",
                            "playerScale":  1.14,
                            "footAnchorY":  827
                        }
@@ -250,7 +250,7 @@
                                         "foreground":  1
                                     },
                        "layers":  {
-                                      "background":  "assets/tracks/prehistoric-winter/prehistoric-winter-panning-background.png",
+                                      "background":  "assets/tracks/prehistoric-winter/prehistoric-winter-panning-background.webp",
                                       "middle":  null,
                                       "track":  null,
                                       "foreground":  null,
@@ -364,7 +364,7 @@
                                         "foreground":  1
                                     },
                        "layers":  {
-                                      "background":  "assets/tracks/prehistoric-wilds/prehistoric-wilds-panning-background.png",
+                                      "background":  "assets/tracks/prehistoric-wilds/prehistoric-wilds-panning-background.webp",
                                       "middle":  null,
                                       "track":  null,
                                       "foreground":  null,
@@ -478,7 +478,7 @@
                                         "foreground":  1
                                     },
                        "layers":  {
-                                      "background":  "assets/tracks/prehistoric-canyon/prehistoric-canyon-panning-background.png",
+                                      "background":  "assets/tracks/prehistoric-canyon/prehistoric-canyon-panning-background.webp",
                                       "middle":  null,
                                       "track":  null,
                                       "foreground":  null,
@@ -572,7 +572,7 @@
                        "laneScales": [1, 1, 1, 1, 1],
                        "parallax": { "background": 1, "middle": 1, "track": 1, "foreground": 1 },
                        "layers": {
-                           "background": "assets/tracks/prehistoric-arctic/prehistoric-arctic-panning-background.png",
+                           "background": "assets/tracks/prehistoric-arctic/prehistoric-arctic-panning-background.webp",
                            "middle": null,
                            "track": null,
                            "foreground": null,
@@ -606,7 +606,7 @@
                        "laneScales": [1, 1, 1, 1, 1],
                        "parallax": { "background": 1, "middle": 1, "track": 1, "foreground": 1 },
                        "layers": {
-                           "background": "assets/tracks/prehistoric-wetlands/prehistoric-wetlands-panning-background.png",
+                           "background": "assets/tracks/prehistoric-wetlands/prehistoric-wetlands-panning-background.webp",
                            "middle": null,
                            "track": null,
                            "foreground": null,
@@ -639,7 +639,7 @@
                        "laneBaselines": [443.25,415.5,387.75,360,471],
                        "laneScales": [1,1,1,1,1],
                        "parallax": {"background":1,"middle":1,"track":1,"foreground":1},
-                       "layers": {"background":"assets/tracks/moonfen-mire/moonfen-mire-panning-background.png","middle":null,"track":null,"foreground":null,"startLine":null,"finishLine":null},
+                       "layers": {"background":"assets/tracks/moonfen-mire/moonfen-mire-panning-background.webp","middle":null,"track":null,"foreground":null,"startLine":null,"finishLine":null},
                        "viewportSize": {"width":1530,"height":724},
                        "worldSize": {"width":2172,"height":724},
                        "raceLine": {"startX":114,"finishX":1977},
@@ -654,7 +654,7 @@
                        "laneBaselines": [443.25,415.5,387.75,360,471],
                        "laneScales": [1,1,1,1,1],
                        "parallax": {"background":1,"middle":1,"track":1,"foreground":1},
-                       "layers": {"background":"assets/tracks/emberfall-caldera/emberfall-caldera-panning-background.png","middle":null,"track":null,"foreground":null,"startLine":null,"finishLine":null},
+                       "layers": {"background":"assets/tracks/emberfall-caldera/emberfall-caldera-panning-background.webp","middle":null,"track":null,"foreground":null,"startLine":null,"finishLine":null},
                        "viewportSize": {"width":1530,"height":724},
                        "worldSize": {"width":2172,"height":724},
                        "raceLine": {"startX":114,"finishX":1977},
@@ -669,7 +669,7 @@
                        "laneBaselines": [443.25,415.5,387.75,360,471],
                        "laneScales": [1,1,1,1,1],
                        "parallax": {"background":1,"middle":1,"track":1,"foreground":1},
-                       "layers": {"background":"assets/tracks/glowcap-caverns/glowcap-caverns-panning-background.png","middle":null,"track":null,"foreground":null,"startLine":null,"finishLine":null},
+                       "layers": {"background":"assets/tracks/glowcap-caverns/glowcap-caverns-panning-background.webp","middle":null,"track":null,"foreground":null,"startLine":null,"finishLine":null},
                        "viewportSize": {"width":1530,"height":724},
                        "worldSize": {"width":2172,"height":724},
                        "raceLine": {"startX":114,"finishX":1977},
@@ -684,7 +684,7 @@
                        "laneBaselines": [443.25,415.5,387.75,360,471],
                        "laneScales": [1,1,1,1,1],
                        "parallax": {"background":1,"middle":1,"track":1,"foreground":1},
-                       "layers": {"background":"assets/tracks/tempest-coast/tempest-coast-panning-background.png","middle":null,"track":null,"foreground":null,"startLine":null,"finishLine":null},
+                       "layers": {"background":"assets/tracks/tempest-coast/tempest-coast-panning-background.webp","middle":null,"track":null,"foreground":null,"startLine":null,"finishLine":null},
                        "viewportSize": {"width":1530,"height":724},
                        "worldSize": {"width":2172,"height":724},
                        "raceLine": {"startX":114,"finishX":1977},
@@ -699,7 +699,7 @@
                        "laneBaselines": [443.25,415.5,387.75,360,471],
                        "laneScales": [1,1,1,1,1],
                        "parallax": {"background":1,"middle":1,"track":1,"foreground":1},
-                       "layers": {"background":"assets/tracks/eclipse-dunes/eclipse-dunes-panning-background.png","middle":null,"track":null,"foreground":null,"startLine":null,"finishLine":null},
+                       "layers": {"background":"assets/tracks/eclipse-dunes/eclipse-dunes-panning-background.webp","middle":null,"track":null,"foreground":null,"startLine":null,"finishLine":null},
                        "viewportSize": {"width":1530,"height":724},
                        "worldSize": {"width":2172,"height":724},
                        "raceLine": {"startX":114,"finishX":1977},

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { prepareFireworksAudio, waitForFireworksAudio, startFireworksAudio } from "../src/victory-audio.js";
+import { prepareFireworksAudio, startFireworksAudio } from "../src/victory-audio.js";
 // Keep the GIF cache private to this test; the suite runs in a single process.
 import { playFireworks, clearFireworks } from "../src/victory-fireworks.js?victory-audio-test";
 
@@ -34,8 +34,7 @@ test("the fireworks and achievement clips start together, only with a winning an
     return new Response(readFileSync(url));
   });
   prepareFireworksAudio();
-  await waitForFireworksAudio();
-  assert.deepEqual(files, ["dragon-studio-fireworks-12-419031.mp3", "pwlpl-achievement-unlocked-361842.mp3"]);
+  assert.deepEqual(files, []);
   assert.deepEqual(events, []);
   const host = { getClientRects: () => [{}], append(stage) { stage.isConnected = true; images.push(stage.children[1]); } };
   try {
@@ -48,6 +47,7 @@ test("the fireworks and achievement clips start together, only with a winning an
     reduced = false;
     for (const manual of [false, true]) {
       await playFireworks(host, 1, {manual});
+      assert.deepEqual(files, ["dragon-studio-fireworks-12-419031.mp3", "pwlpl-achievement-unlocked-361842.mp3"]);
       assert.deepEqual(events, []);
       images.at(-1).onload();
       const starts = events.filter(([name]) => name === "start");

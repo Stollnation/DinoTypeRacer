@@ -13,7 +13,13 @@ export function prepareFireworksAudio() {
     context = getGameAudioContext();
     if (!context) return;
     if (context.state !== "running") void context.resume().catch(() => {});
-    if (loading || clips.every(clip => clip.buffer)) return;
+  } catch { /* Audio is optional. A user gesture only unlocks audio, not downloads. */ }
+}
+
+// Only fetch victory sounds for a first-place animation, never for a menu click.
+export async function waitForFireworksAudio() {
+  if (!context || clips.every(clip => clip.buffer)) return;
+  if (!loading) {
     loading = Promise.all(clips.map(async clip => {
       if (clip.buffer) return;
       try {
@@ -21,15 +27,10 @@ export function prepareFireworksAudio() {
         if (response.ok) clip.buffer = await context.decodeAudioData(await response.arrayBuffer());
       } catch { /* A missing sound must not prevent a win or silence the other cue. */ }
     })).finally(() => { loading = undefined; });
-  } catch { /* Audio is optional when the browser or device cannot play it. */ }
-}
-
-// For a cold-cache podium, give the clips a brief head start, but never hold up the art.
-export async function waitForFireworksAudio() {
-  if (!loading) return;
+  }
   let timeout;
   try {
-    await Promise.race([loading, new Promise(resolve => { timeout = setTimeout(resolve, 300); })]);
+    await Promise.race([loading, new Promise(resolve => { timeout = setTimeout(resolve, 1500); })]);
   } finally { clearTimeout(timeout); }
 }
 

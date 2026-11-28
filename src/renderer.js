@@ -4,30 +4,32 @@ export class RaceRenderer {
     this.ctx = canvas.getContext("2d");
     this.manifest = manifest;
     this.images = new Map();
+    this.pending = new Map();
     this.reducedMotion = false;
     this.currentTrackId = manifest.tracks[0]?.id;
     this.cameraState = null;
   }
 
-  async load() {
-    const trackUrls = this.manifest.tracks.flatMap((track) => Object.values(track.layers || {}).filter(Boolean));
-    const characterUrls = this.manifest.characters.flatMap((character) => Object.values(character.animations).map((animation) => animation.file));
-    await Promise.all([...new Set([...trackUrls, ...characterUrls])].map((url) => new Promise((resolve) => {
-      const image = new Image();
-      image.onload = () => { this.images.set(url, image); resolve(); };
-      image.onerror = resolve;
-      image.src = url;
-    })));
+  loadRace(trackId, field) {
+    const urls = new Set(Object.values(this.track(trackId).layers || {}));
+    for (const { characterId } of field) {
+      const { animations } = this.character(characterId);
+      for (const state of ["idle", "run", "win"]) urls.add(animations[state]?.file);
+    }
+    return Promise.all([...urls].filter(Boolean).map(url => this.loadImage(url)));
   }
 
-  async loadImage(url) {
-    if (!url || this.images.has(url)) return;
-    await new Promise((resolve) => {
+  loadImage(url) {
+    if (this.images.has(url)) return Promise.resolve();
+    if (this.pending.has(url)) return this.pending.get(url);
+    const request = new Promise((resolve) => {
       const image = new Image();
       image.onload = () => { this.images.set(url, image); resolve(); };
-      image.onerror = resolve;
+      image.onerror = () => resolve(); // Keep the canvas fallback; retry next time.
       image.src = url;
-    });
+    }).finally(() => this.pending.delete(url));
+    this.pending.set(url, request);
+    return request;
   }
 
   character(id) { return this.manifest.characters.find((item) => item.id === id) || this.manifest.characters[0]; }

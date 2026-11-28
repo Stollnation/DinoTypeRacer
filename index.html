@@ -12,10 +12,41 @@
     <link rel="stylesheet" href="adventure.css" />
     <link rel="stylesheet" href="src/classroom.css" />
     <link rel="stylesheet" href="src/help.css" />
+    <link rel="stylesheet" href="src/mobile-handoff.css" />
   </head>
   <body>
+    <main id="phoneLobby" aria-labelledby="phoneTitle">
+      <article class="phone-card">
+        <div class="phone-poster" aria-hidden="true"></div>
+        <div class="phone-copy">
+          <p class="phone-kicker">Free dinosaur typing game</p>
+          <h1 id="phoneTitle">Dino Type Racer</h1>
+          <p>Every word moves your dinosaur. Race the clock in the 60-second Daily Challenge, or take on rival racers across prehistoric tracks.</p>
+          <details id="phoneHandoff">
+            <summary id="phonePlay">Play Dino Type Racer</summary>
+            <div class="phone-panel">
+              <h2>Race on a bigger screen</h2>
+              <p>This game was designed for a physical keyboard and a larger screen. Email yourself the link to play on a computer.</p>
+              <form id="phoneEmailForm" hidden>
+                <label for="phoneEmail">Your email address</label>
+                <input id="phoneEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com" required />
+                <button type="submit">Open email draft</button>
+                <small>You send the draft from your mail app. The game doesn’t collect your address.</small>
+              </form>
+              <a id="phoneMailFallback" href="mailto:?subject=Dino%20Type%20Racer&amp;body=Play%20on%20a%20computer%3A%20https%3A%2F%2Fdinotyperacer.jonstoll.com%2F">Open a draft in your mail app</a>
+              <div class="phone-link-row">
+                <label for="phoneGameLink">Game link</label>
+                <input id="phoneGameLink" type="text" readonly value="https://dinotyperacer.jonstoll.com/" />
+                <button type="button" id="phoneCopy" hidden>Copy link</button>
+              </div>
+              <p id="phoneStatus" class="phone-status" role="status"></p>
+              <button type="button" id="phoneKeyboard" hidden>I have a keyboard — play here</button>
+            </div>
+          </details>
+        </div>
+      </article>
+    </main>
     <div class="adventure-scenery" aria-hidden="true"></div>
-    <div class="adventure-foreground" aria-hidden="true"></div>
     <div class="app-shell">
       <header class="topbar">
         <div class="topbar-brand-group">
@@ -34,12 +65,13 @@
           <button class="icon-button" id="soundButton" aria-pressed="true" aria-label="Turn race music off" title="Turn race music off">&#9834;</button>
         </div>
       </header>
-      <audio id="musicTrack" loop preload="auto" playsinline>
+      <audio id="musicTrack" loop preload="none" playsinline>
         <source src="assets/audio/dino-racer-beats-loop.ogg" type="audio/ogg" />
         <source src="assets/audio/dino-racer-beats-loop.mp3" type="audio/mpeg" />
       </audio>
 
       <main>
+        <p class="phone-game-loading" role="status">Loading Dino Type Racer…</p>
         <section class="screen test-screen" id="calibrationScreen" aria-labelledby="testTitle">
           <div class="section-heading">
             <div><p class="eyebrow">First-run calibration</p><h2 id="testTitle">Set your starting pace</h2><p>Choose how mistakes behave, then type for 60 seconds.</p></div>
@@ -536,7 +568,6 @@ At sunset, the youngest dinosaur finds a shortcut through the ferns.</pre>
       <div class="dialog-actions"><button type="button" class="secondary" id="cancelRestore" autofocus>Cancel</button><button type="button" class="primary" id="confirmRestore">Replace saves and reopen</button></div>
     </dialog>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
-    <script type="module" src="src/app.js"></script>
-    <script type="module" src="src/expedition-frame.js"></script>
+    <script type="module" src="src/game-entry.js"></script>
   </body>
 </html>

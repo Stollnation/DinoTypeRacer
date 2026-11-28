@@ -2,6 +2,8 @@
 
 All artwork is original starter material and can be replaced without editing race logic. Update only the files and `assets/manifest.json`.
 
+**Web delivery:** Keep the PNG masters for editing. The game uses full-size WebP copies for the tracks, built-in racers and dashboard scenery. After editing a master, run `python scripts/encode-race-art.py` locally with Pillow and include the updated WebP in the same release. A racer whose PNG poses are identical uses one portrait URL for all those states; if a pose becomes distinct, give that state its own WebP path in the manifest first. Ready must not preload race art. Run `node tests/browser/demand-loading.cjs` to check cold Ready, mobile, the picker and race entry without using the public site.
+
 ## Character folders
 
 Each character has its own folder:

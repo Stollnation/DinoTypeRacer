@@ -6,10 +6,9 @@ body[data-screen] { --ink: #123c58; --ink-soft: #4c6170; --muted: #4c6170; --pan
    Finish). Anchor the real canopy at the top; never add filler above it. */
 body[data-screen] .adventure-scenery {
   position: fixed; inset: 0; z-index: 0; pointer-events: none;
-  background-image: linear-gradient(0deg, #34493866, transparent 65%), url('assets/ui/adventure-valley.png');
+  background-image: linear-gradient(0deg, #34493866, transparent 65%), url('assets/ui/adventure-valley.webp');
   background-position: center top; background-size: cover; background-repeat: no-repeat;
 }
-body[data-screen] .adventure-foreground { position: fixed; inset: auto 0 0; height: 240px; pointer-events: none; z-index: 2; background: url('assets/ui/adventure-foreground.png') center bottom / 100% auto no-repeat; }
 
 body[data-screen] .app-shell { position: relative; z-index: 3; width: min(1840px, calc(100% - 48px)); min-width: 0; min-height: 100dvh; margin: 0 auto; padding-bottom: 34px; height: auto; transform: none; }
 body[data-screen] main { display: block; flex: 1; min-width: 0; padding: 0; }
@@ -92,7 +91,7 @@ body[data-screen=dashboard] .helper-toggle select { width: auto; min-height: 33p
 body[data-screen=dashboard] .settings-confirm-row { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #c8b998; }
 body[data-screen=dashboard] .settings-confirm-row.hidden { display: none; }
 body[data-screen=dashboard] .settings-confirm-row p { margin: 0; color: var(--ink-soft); font-size: 11px; }
-body[data-screen=dashboard] .runner-control-panel .runner-summary { display: grid; grid-template-columns: minmax(0,1.45fr) minmax(140px,.65fr); gap: 16px; width: 100%; min-width: 0; height: auto; min-height: 240px; flex: 1; padding: 8px 24px; overflow: visible; border: 1px solid #bfc8c1; border-radius: 13px; background: linear-gradient(#fffdf2dd,#fffdf2bc), url('assets/ui/adventure-valley.png') center 55% / cover; }
+body[data-screen=dashboard] .runner-control-panel .runner-summary { display: grid; grid-template-columns: minmax(0,1.45fr) minmax(140px,.65fr); gap: 16px; width: 100%; min-width: 0; height: auto; min-height: 240px; flex: 1; padding: 8px 24px; overflow: visible; border: 1px solid #bfc8c1; border-radius: 13px; background: linear-gradient(#fffdf2dd,#fffdf2bc), url('assets/ui/adventure-valley.webp') center 55% / cover; }
 body[data-screen=dashboard] .runner-control-panel .runner-summary img { display: block; width: 100%; height: 270px; max-width: none; max-height: none; object-fit: contain; margin: 0 auto; filter: drop-shadow(0 9px 4px #342e1920); animation: racer-arrive .5s ease-out; }
 body[data-screen=dashboard] .runner-control-panel .runner-summary > div { min-width: 0; padding: 0; }
 body[data-screen=dashboard] .runner-summary span { font-size: 10px; color: var(--ink-soft); }
@@ -179,7 +178,6 @@ body[data-screen] .hero-art { min-height: 420px; height: auto; background: none;
 body[data-screen] .hero-art::before,body[data-screen] .hero-art .sun,body[data-screen] .hero-art .speed-line { display: none; }
 body[data-screen] .hero-art img { position: relative; top: auto; left: auto; width: 100%; height: 440px; object-fit: contain; transform: none; filter: drop-shadow(0 15px 8px #102d2540); }
 body[data-screen] .hero-stat { background: #fff3d8; border: 2px solid #ba9f75; bottom: 0; }
-body[data-screen=race] .adventure-foreground { display: none; }
 body[data-screen=race] .race-screen.active { display: flex; flex-direction: column; gap: 8px; padding: 0; width: min(1500px,100%); margin: 0 auto; }
 body[data-screen=race] .race-canvas-wrap { order: 0; margin: 0; width: 100%; height: auto; border: 3px solid #b6a07c; border-radius: 18px; overflow: hidden; }
 body[data-screen=race] .race-topline { order: 1; padding: 10px 14px; margin: 0; width: 100%; background: #fff8eaf5; border: 2px solid #baa682; border-radius: 12px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
@@ -237,26 +235,10 @@ body[data-screen] .hidden { display: none !important; }
   body[data-screen] .workshop-actions,body[data-screen] .manual-pace-form { flex-wrap: wrap; }
   body[data-screen] .dna-grid,body[data-screen] .dna-overview { grid-template-columns: minmax(0,1fr); }body[data-screen] .result-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
   body[data-screen] .race-topline .race-stats { justify-content: flex-start; }.race-topline .race-stats strong { font-size: 16px; }
-  body[data-screen] .adventure-foreground { opacity: .7; height: 100px; }
 }
 @media(prefers-reduced-motion:reduce) { body[data-screen] *,body[data-screen] *::before,body[data-screen] *::after { animation: none !important; scroll-behavior: auto !important; transition: none !important; } }
 body[data-screen].high-contrast :is(.setup-panel,.championship-map,.ready-profile,.race-typing,.creator-studio-disclosure) { background: #fff; border-image: none; color: #09283b; }
-@media print { .adventure-scenery,.adventure-foreground { display: none; } }
-
-/* The raptor's head starts far above the rocks. Fit its whole transparent
-   canvas, not a fixed-height strip of its feet. It stays behind all controls. */
-body[data-screen=results] .adventure-foreground {
-  height: auto; width: 100%; max-width: 216.67dvh; aspect-ratio: 1846 / 852;
-  margin-inline: auto; background-size: contain;
-}
-@media (min-aspect-ratio: 1846/852) {
-  body[data-screen=results] .adventure-foreground { mask-image: linear-gradient(to right, transparent, black 5% 95%, transparent); }
-}
-
-/* Winners already have a focal point. Show the painted valley without the
-   separate keycap-carrying mascot; actual race and podium riders stay visible. */
-body[data-screen=results][data-result-place="1"] .adventure-foreground,
-body[data-screen=podium][data-overall-place="1"] .adventure-foreground { display: none; }
+@media print { .adventure-scenery { display: none; } }
 
 /* First visit is a saved, progressive setup: name, pace, settings, then racing. */
 body[data-screen=dashboard] :is(.awaiting-player-name,.awaiting-starting-pace) :is(.setup-grid,.championship-map,.launch-bar,.creator-studio-strip),
@@ -426,9 +408,8 @@ body[data-screen] #dashboardScreen .challenge-button:focus-visible { outline: 2p
 @media (max-width: 450px) { #dashboardScreen .settings-heading { grid-template-columns: minmax(0,1fr); } }
 
 body[data-screen=challenge] .adventure-scenery {
-  background-image: linear-gradient(180deg,#061d2990,#03171cd9),url('assets/ui/adventure-valley.png');
+  background-image: linear-gradient(180deg,#061d2990,#03171cd9),url('assets/ui/adventure-valley.webp');
 }
-body[data-screen=challenge] .adventure-foreground { display: none; }
 body[data-screen=challenge] .challenge-screen.active {
   width: min(1370px,100%); margin: clamp(12px, 3vh, 38px) auto; padding: 0; color: #fff5dc;
 }
@@ -451,7 +432,7 @@ body[data-screen=challenge] .challenge-lobby-board h3 { margin: 0 0 10px; font-s
   position: relative; isolation: isolate; display: flex; flex-wrap: wrap; align-items: center; container-type: inline-size; min-height: 436px;
   padding: clamp(18px,3.4vw,48px); overflow: hidden; border: 2px solid #c5a66c; border-radius: 17px;
   background: linear-gradient(90deg,#0c2c30 1%,#0c2c30e8 36%,#0c2c3050 72%,#0c2c3070),
-    url('assets/ui/adventure-valley.png') 60% 50% / cover;
+    url('assets/ui/adventure-valley.webp') 60% 50% / cover;
   box-shadow: inset 0 0 0 3px #ffe2a030, 0 7px 0 #291b1475;
 }
 .challenge-lobby-copy { position: relative; z-index: 2; width: 58%; padding-block: 0 34px; }

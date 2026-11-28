@@ -94,16 +94,12 @@ async function init() {
   await installBundledPassages();
   ensureStarterCampaign();
   renderer = new RaceRenderer($("#raceCanvas"), manifest);
-  await renderer.load();
   await hydrateCustomRacer();
   audio = new GameAudio({ keyNoise: data.settings.keyNoise, musicEnabled: data.settings.musicEnabled, musicElement: $("#musicTrack") });
-  const perfectAsset = manifest.ui?.perfectCelebration;
-  if (perfectAsset) $("#perfectCelebration").src = perfectAsset;
   $$('[data-game-title]').forEach((node) => node.textContent = CONFIG.title);
   renderThemeOptions();
   applySettings();
   bindEvents();
-  renderCharacters();
   renderPassageList();
   if (startInHelp) showHelp({ historyMode: "replace", from: null });
   else if (startInChallenge && data.profile.name) showChallengeLobby({ historyMode: "replace" });
@@ -336,7 +332,7 @@ function playActiveCampaign() {
 async function hydrateCustomRacer() {
   const key = profileKey();
   manifest.characters = manifest.characters.filter((item) => !item.custom);
-  customRacerObjectUrls.forEach((url) => URL.revokeObjectURL(url));
+  customRacerObjectUrls.forEach((url) => { renderer.images.delete(url); URL.revokeObjectURL(url); });
   customRacerObjectUrls.clear();
   for (const metadata of customRacerEntries(key)) {
     try {
@@ -347,7 +343,6 @@ async function hydrateCustomRacer() {
       const racerKey = metadata.id === "legacy" ? "" : metadata.id;
       customRacerObjectUrls.set(assetKey, url);
       manifest.characters.push(customRacerManifest(key, metadata.name, url, racerKey));
-      await renderer?.loadImage(url);
     } catch { /* Private sessions may block IndexedDB. */ }
   }
 }
@@ -834,6 +829,7 @@ function renderCharacters() {
   if (!manifest.characters.some((character) => character.id === previewCharacterId)) previewCharacterId = selected?.id;
   const preview = manifest.characters.find((character) => character.id === previewCharacterId) || selected;
   $("#selectedRunnerPreview").innerHTML = selected ? `<img src="${selected.portrait}" alt=""><div><span>Selected racer</span><strong>${escapeHtml(selected.displayName)}</strong><small>${manifest.characters.length} racer${manifest.characters.length === 1 ? "" : "s"} available</small><button class="secondary compact runner-more-button" data-action="open-runners">More racers</button></div>` : "";
+  if (!$("#runnerDialog").open) return;
   $("#runnerPickerPreview").innerHTML = preview ? `<img src="${preview.portrait}" alt=""><div><span>Previewing</span><strong>${escapeHtml(preview.displayName)}</strong><small>${preview.id === data.profile.characterId ? "Current racer" : "Ready to accept"}</small></div>` : "";
   $("#characterGrid").innerHTML = manifest.characters.map((character) => `<button class="character-card ${preview?.id === character.id ? "selected" : ""}" data-character="${character.id}" role="radio" aria-checked="${preview?.id === character.id}"><img src="${character.portrait}" alt="${escapeHtml(character.displayName)}"><span>${escapeHtml(character.displayName)}</span></button>`).join("");
 }
@@ -1304,19 +1300,25 @@ function startRace({ roundNumberOverride = null, timedChallenge = false } = {}) 
   $("#racePauseButton").disabled = false;
   $("#challengeResultOverlay").classList.add("hidden");
   if (timedChallenge) latestChallengeScore = null;
+  mountRace(!timedChallenge && roundNumber === 1 && !data.profile.firstRaceHelpSeen && !quickIntro);
+}
+
+function mountRace(showFirstRaceHelp) {
   renderTyping($("#raceTyping"), raceSession);
   $("#raceTyping").classList.add("typing-locked");
   $("#raceTyping").setAttribute("aria-disabled", "true");
   showScreen("race");
   raceActive = true; racePausedAt = null;
   audio.playMusic({ restart: true });
-  raceCountdownEnd = performance.now() + 3000;
-  if (!timedChallenge && roundNumber === 1 && !data.profile.firstRaceHelpSeen && !quickIntro) {
-    raceCountdownEnd = performance.now() + 600000;
-    document.getElementById("firstRaceHelpDialog")?.showModal();
-  }
-  raceStartTime = raceCountdownEnd;
-  raceSession.startTime = raceStartTime;
+  const setup = raceSetup;
+  setup.artReady = false;
+  setup.waitForHelp = showFirstRaceHelp;
+  raceSession.startTime = raceStartTime = raceCountdownEnd = Infinity;
+  renderer.ctx.clearRect(0, 0, renderer.canvas.width, renderer.canvas.height);
+  $("#countdown").classList.add("waiting-for-track");
+  $("#countdown").textContent = "Loading track…";
+  $("#raceCanvas").setAttribute("aria-busy", "true");
+  if (showFirstRaceHelp) $("#firstRaceHelpDialog").showModal();
   $("#countdown").classList.remove("hidden");
   $("#finishOverlay").classList.add("hidden");
   $("#quickResultOverlay")?.classList.add("hidden");
@@ -1324,7 +1326,25 @@ function startRace({ roundNumberOverride = null, timedChallenge = false } = {}) 
   $("#perfectCelebration").classList.add("hidden");
   $("#pauseOverlay").classList.add("hidden");
   cancelAnimationFrame(raceFrame);
-  raceFrame = requestAnimationFrame(updateRace);
+  void renderer.loadRace(setup.trackId, [racePlayer, ...raceRacers]).then(() => {
+    if (raceSetup !== setup || !raceActive) return;
+    setup.artReady = true;
+    $("#raceCanvas").setAttribute("aria-busy", "false");
+    $("#countdown").classList.remove("waiting-for-track");
+    $("#countdown").textContent = "3";
+    beginPreparedCountdown();
+    if (currentScreen === "race") {
+      renderer.draw({ racers: raceRacers, player: racePlayer, time: performance.now(), countdown: true });
+      cancelAnimationFrame(raceFrame);
+      raceFrame = requestAnimationFrame(updateRace);
+    }
+  });
+}
+
+function beginPreparedCountdown() {
+  if (!raceActive || !raceSetup.artReady || raceSetup.waitForHelp || Number.isFinite(raceCountdownEnd)) return;
+  raceSession.startTime = raceStartTime = raceCountdownEnd = (racePausedAt ?? performance.now()) + 3000;
+  $("#countdown").textContent = "3";
 }
 
 function beginStartingPace() {
@@ -1342,6 +1362,7 @@ function beginStartingPace() {
 
 function updateRace(now) {
   if (!raceActive || currentScreen !== "race") return;
+  if (!Number.isFinite(raceCountdownEnd)) return;
   if (racePausedAt !== null) { renderer.draw({ racers: raceRacers, player: racePlayer, time: now, countdown: false }); raceFrame = requestAnimationFrame(updateRace); return; }
   if (now < raceCountdownEnd) {
     const number = Math.ceil((raceCountdownEnd - now) / 1000);
@@ -1599,6 +1620,7 @@ function finishRace(now, { forcePlayerFirst = false } = {}) {
   $("#finishPlaceNumber").textContent = result.place;
   $("#finishPlaceLabel").textContent = `You placed ${ordinal(result.place)}`;
   $("#finishOverlay").classList.toggle("is-perfect", result.perfect);
+  if (result.perfect && manifest.ui?.perfectCelebration) $("#perfectCelebration").src = manifest.ui.perfectCelebration;
   $("#perfectCelebration").classList.toggle("hidden", !result.perfect);
   $("#finishOverlay").classList.remove("hidden");
   void playFireworks($("#finishOverlay"), result.place);
@@ -2133,7 +2155,7 @@ function toggleMusic() {
 function toast(message) { const node = $("#toast"); node.textContent = message; node.classList.add("show"); clearTimeout(toast.timer); toast.timer = setTimeout(() => node.classList.remove("show"), 1800); }
 
 function handleTypingKey(event) {
-  if ($("#challengeScoresDialog").open || $("#leaderboardDialog").open) return;
+  if ($("#challengeScoresDialog").open || $("#leaderboardDialog").open || $("#firstRaceHelpDialog").open) return;
   if (currentScreen === "results" && event.key === "Enter" && event.target === $("#nextRaceButton") && !$("#nextRaceButton").classList.contains("hidden") && !$("#nextRaceButton").disabled) { event.preventDefault(); nextRace(); return; }
   if (!["calibration", "race"].includes(currentScreen) || event.ctrlKey || event.metaKey || event.altKey || event.target.matches("input, textarea, select")) return;
   if (event.key === "Escape" && currentScreen === "race") { event.preventDefault(); pauseRace(); return; }
@@ -2154,6 +2176,7 @@ function handleTypingKey(event) {
 }
 
 function bindEvents() {
+  $("#firstRaceHelpDialog").addEventListener("cancel", event => event.preventDefault());
   $("#challengeRivalWpm").addEventListener("change", event => {
     if (!validRivalWpm(event.target.value)) return;
     data.profile.challengeRivalWpm = Number(event.target.value);
@@ -2234,10 +2257,12 @@ function bindEvents() {
     if (action === "confirm-first-race-help") {
       data.profile.firstRaceHelpSeen = true; persist();
       document.getElementById("firstRaceHelpDialog")?.close();
-      raceCountdownEnd = performance.now() + 3000; raceStartTime = raceCountdownEnd;
-      if (raceSession) raceSession.startTime = raceStartTime;
+      raceSetup.waitForHelp = false;
+      beginPreparedCountdown();
+      cancelAnimationFrame(raceFrame);
+      raceFrame = requestAnimationFrame(updateRace);
     }
-    if (action === "open-runners") { previewCharacterId = data.profile.characterId; renderCharacters(); $("#runnerDialog").showModal(); }
+    if (action === "open-runners") { previewCharacterId = data.profile.characterId; $("#runnerDialog").showModal(); renderCharacters(); }
     if (action === "close-runners") $("#runnerDialog").close();
     if (action === "accept-runner") { data.profile.characterId = previewCharacterId; persist(); renderCharacters(); $("#runnerDialog").close(); toast(`Racer selected: ${manifest.characters.find((item) => item.id === previewCharacterId)?.displayName || previewCharacterId}.`); }
     if (action === "pause") pauseRace();
