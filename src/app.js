@@ -213,7 +213,7 @@ function setActiveProfileName(name) {
     const saved = data.playerProfiles?.[key]?.profile;
     data.profile.challengeLobbySeen = saved?.challengeLobbySeen === true;
     data.profile.challengeRivalWpm = validRivalWpm(saved?.challengeRivalWpm) ? Number(saved.challengeRivalWpm) : 40;
-    data.profile.rotateChallengeStories = saved?.rotateChallengeStories === true;
+    data.profile.rotateChallengeStories = saved?.rotateChallengeStories !== false;
     data.profile.challengeStoryCycle = [...(Array.isArray(saved?.challengeStoryCycle) ? saved.challengeStoryCycle : [])];
   }
   data.profile.name = name;
@@ -245,7 +245,7 @@ function loadPlayerProfile(name) {
   if (data.profile.name) saveActivePlayerProfile(data.profile.name);
   const saved = data.playerProfiles[profileKey(requestedName)];
   if (!saved) return false;
-  data.profile = { characterId: "nova", calibration: null, challengeTypingMode: "strict", ...(saved.profile || {}), name: requestedName };
+  data.profile = { characterId: "nova", calibration: null, challengeTypingMode: "strict", rotateChallengeStories: true, ...(saved.profile || {}), name: requestedName };
   data.records = Array.isArray(saved.records) ? structuredClone(saved.records) : [];
   data.bestReplay = saved.bestReplay ? structuredClone(saved.bestReplay) : null;
   data.progressionByCategory = saved.progressionByCategory ? structuredClone(saved.progressionByCategory) : {};
@@ -1784,21 +1784,7 @@ async function saveDashboardProfile(event) {
   const status = $("#nicknameAvailability");
   const name = input.value.trim();
   if (!name || button.disabled) return;
-  button.disabled = true;
-  button.textContent = "Checking…";
   const newPlayer = !data.profile.name;
-  const available = await checkChallengeNickname(name, challengeOwnerForProfile(name)).catch(() => null);
-  button.disabled = false;
-  button.textContent = "Save player";
-  if (currentScreen !== "dashboard" || input.value.trim() !== name) return;
-  if (available === false) {
-    status.textContent = "Name already taken on the Challenge leaderboard. Try another nickname.";
-    status.classList.remove("hidden");
-    input.setAttribute("aria-invalid", "true");
-    input.setAttribute("aria-describedby", "nicknameAvailability");
-    input.focus({ preventScroll: true });
-    return;
-  }
   commitDashboardProfile(name);
   if (newPlayer && data.profile.name) $("#challengeButton").focus({ preventScroll: true });
 }
@@ -1866,6 +1852,7 @@ async function selectProfileFromPicker(name) {
 function deleteProfileFromPicker(name) {
   const requestedName = String(name || "").trim();
   if (!requestedName) return;
+  if (!window.confirm(`Delete ${requestedName}'s saved profile and local progress? This cannot be undone.`)) return;
   const key = profileKey(requestedName);
   delete data.playerProfiles?.[key];
   delete data.profileLibraries?.[key];
@@ -1875,7 +1862,7 @@ function deleteProfileFromPicker(name) {
     data.profile.challengeLobbySeen = false;
     data.profile.challengeTypingMode = "strict";
     data.profile.challengeRivalWpm = 40;
-    data.profile.rotateChallengeStories = false;
+    data.profile.rotateChallengeStories = true;
     data.profile.challengeStoryCycle = [];
   }
   persist();

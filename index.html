@@ -96,7 +96,7 @@
         <section class="screen dashboard-screen" id="dashboardScreen" aria-labelledby="dashboardTitle">
           <div class="dashboard-head">
             <div class="ready-player-card">
-              <form id="dashboardProfileForm" class="ready-profile" autocomplete="off"><span class="profile-step-badge" aria-hidden="true">1</span><label for="dashboardPlayerName">Racer nickname</label><input id="dashboardPlayerName" name="gameAliasReady" type="text" maxlength="24" size="22" autocomplete="section-game-ready nickname" data-lpignore="true" data-1p-ignore="true" data-form-type="other" inputmode="text" autocapitalize="words" spellcheck="false" required /><button class="secondary compact" id="saveDashboardPlayer" type="submit">Save player</button><button class="secondary compact" type="button" data-action="load-profile">Switch player</button><button type="button" id="joinDailyRace" class="secondary compact" hidden>Join race</button></form>
+              <form id="dashboardProfileForm" class="ready-profile" autocomplete="off"><span class="profile-step-badge" aria-hidden="true">1</span><label for="dashboardPlayerName">Racer nickname</label><input id="dashboardPlayerName" name="gameAliasReady" type="text" maxlength="24" size="22" autocomplete="section-game-ready nickname" data-lpignore="true" data-1p-ignore="true" data-form-type="other" inputmode="text" autocapitalize="words" spellcheck="false" required /><button class="secondary compact" id="saveDashboardPlayer" type="submit">Save player</button><button class="secondary compact" type="button" data-action="load-profile">Load player</button><button type="button" id="joinDailyRace" class="secondary compact" hidden>Join race</button></form>
               <p id="nicknameStepHint" class="nickname-step-hint hidden"><span aria-hidden="true">↑</span> Save your nickname to try the Daily Challenge or set your starting pace.</p>
               <p id="nicknameAvailability" class="nickname-availability hidden" role="status"></p>
             </div>
@@ -185,7 +185,7 @@
                 <p class="eyebrow">One minute. One mystery.</p>
                 <h3 id="challengeStoryTitle">The Case of the Missing Biscuit</h3>
                 <p id="challengeStoryTeaser">Holmes has a suspect. Watson has crumbs. You have 60 seconds.</p>
-                <label class="challenge-story-toggle"><input type="checkbox" id="rotateChallengeStories" /> Rotate Sherlock stories</label>
+                <label class="challenge-story-toggle"><input type="checkbox" id="rotateChallengeStories" checked /> Rotate Sherlock stories</label>
                 <fieldset class="challenge-mode-picker">
                   <legend>Typing mode</legend>
                   <div>
@@ -414,7 +414,7 @@
                 <div data-help-entry>
                   <p>Race dinosaurs by typing the passage on screen. Every correct key moves your racer closer to the finish.</p>
                   <ol>
-                    <li><strong>Save a nickname.</strong> On <strong>Race setup</strong>, enter a <strong>Racer nickname</strong> (up to 24 characters) and click <strong>Save player</strong>. Use <strong>Switch player</strong> if you already have a saved profile on this browser.</li>
+                    <li><strong>Save a nickname.</strong> On <strong>Race setup</strong>, enter a <strong>Racer nickname</strong> (up to 24 characters) and click <strong>Save player</strong>. Use <strong>Load player</strong> if you already have a saved profile on this browser.</li>
                     <li><strong>Set starting pace.</strong> Take the pace test, enter a pace you already know, or play the red <strong>DAILY CHALLENGE</strong> and choose <strong>Use as starting pace</strong> at the finish. In the pace test, your first keystroke starts the 60-second timer.</li>
                     <li><strong>Confirm Game Settings.</strong> Review rival speed, typing mode, and sound. Click <strong>OK — use these settings</strong> the first time. You can change them later.</li>
                     <li><strong>Pick a dinosaur.</strong> Keep your current racer or open <strong>More racers</strong>, pick a dinosaur to preview it, and click <strong>Accept runner</strong>.</li>
@@ -492,8 +492,8 @@ At sunset, the youngest dinosaur finds a shortcut through the ferns.</pre>
 
               <section class="help-section" aria-labelledby="help-saves">
                 <h3 id="help-saves" tabindex="-1">Players, saves &amp; backups</h3>
-                <details data-help-entry><summary>Switch players and find a saved game</summary><div>
-                  <p>On Ready, click <strong>Switch player</strong> and choose a saved name to load that player's progress. You can also enter a nickname in that window to save or switch. Use a nickname rather than a real name if you don't want it appearing on a shared score.</p>
+                <details data-help-entry><summary>Load players and find a saved game</summary><div>
+                  <p>On Ready, click <strong>Load player</strong> and choose a saved name to load that player's progress. You can also enter a nickname in that window to save or switch. Use a nickname rather than a real name if you don't want it appearing on a shared score.</p>
                   <p>Profiles, race history, and artwork are saved in this browser. A different browser, browser profile, device, private window, or site address can have a different set of saves. Clearing site data can remove local progress.</p>
                 </div></details>
                 <details data-help-entry><summary>Move all your saves to another computer</summary><div>
@@ -548,7 +548,7 @@ At sunset, the youngest dinosaur finds a shortcut through the ferns.</pre>
                 <details data-help-entry><summary>Why isn't typing moving my dinosaur?</summary><div><p>Wait for the countdown and check for a pause overlay. Click the typing area if it lost focus. If a red character is blocking the cursor in Strict mode, press <kbd>Backspace</kbd> and type the expected key. Check capitalization and spaces too.</p></div></details>
                 <details data-help-entry><summary>Why didn't I see fireworks for first place?</summary><div><p>Fireworks play on the track when you win a race and on the podium if you finish first overall in the level. They don't play on the score and stats page. Choose <strong>View Podium</strong> after the last race to see the level celebration. If your device's accessibility settings request reduced motion, you'll see still fireworks. The game's <strong>~ Reduce racer animation</strong> toggle does not affect fireworks. On a winning podium, <strong>Play fireworks once</strong> or <strong>Replay fireworks</strong> plays the animation without using a race replay.</p></div></details>
                 <details data-help-entry><summary>Do I need an account or have to donate to play?</summary><div><p>No. Solo racing doesn't require an account or a payment. The <strong>Donate</strong> link is optional and opens a separate Stripe page. The game doesn't need a credit card to save your nickname. Dismiss any unrelated browser autofill suggestion in that field.</p></div></details>
-                <details data-help-entry><summary>Where did my progress go?</summary><div><p>Check <strong>Switch player</strong> for your saved nickname. Use the same browser profile and site address you played on before. If you changed computers or cleared your browser data, import a previously exported <code>.dinobackup</code> file. The online leaderboard isn't a copy of your saved game.</p></div></details>
+                <details data-help-entry><summary>Where did my progress go?</summary><div><p>Check <strong>Load player</strong> for your saved nickname. Use the same browser profile and site address you played on before. If you changed computers or cleared your browser data, import a previously exported <code>.dinobackup</code> file. The online leaderboard isn't a copy of your saved game.</p></div></details>
                 <details data-help-entry><summary>Still stuck? Contact support</summary><div><p><a href="mailto:JonIstoll@hotmail.com?subject=Dino%20Type%20Racer%20support">Email Dino Type Racer support</a>. Include the page you were on, what you clicked, what happened, and your browser and device. A screenshot can help; leave out private details, passwords, and payment information.</p></div></details>
               </section>
               <button class="inline-button" type="button" id="helpTop">Back to top &uarr;</button>

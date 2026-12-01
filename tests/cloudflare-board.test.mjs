@@ -34,7 +34,7 @@ function fixture(t) {
   return {sqlite,call};
 }
 
-test("shared board: a nickname lookup is read-only; only its owner can change its personal best", async t => {
+test("shared board allows duplicate nicknames and keeps personal bests separate", async t => {
   const {sqlite,call} = fixture(t);
   const ownerId = randomUUID(), other = randomUUID();
   const score = {nickname:"Fern Fox",ownerId,correct:100,correctHits:100,attempts:101};
@@ -42,14 +42,14 @@ test("shared board: a nickname lookup is read-only; only its owner can change it
   assert.deepEqual(await (await call({checkNickname:score.nickname,ownerId})).json(), {available:true});
   assert.equal(sqlite.prepare("SELECT count(*) AS n FROM challenge_owners").get().n,0);
   assert.equal((await call(score)).status,200);
-  assert.equal(sqlite.prepare("SELECT owner_hash FROM challenge_owners").get().owner_hash,
+  assert.equal(sqlite.prepare("SELECT owner_hash FROM challenge_best_by_owner").get().owner_hash,
     createHash("sha256").update(ownerId).digest("hex"));
-  assert.deepEqual(await (await call({checkNickname:"FERN FOX",ownerId:other})).json(), {available:false});
-  assert.equal((await call({...score,nickname:"fern fox",ownerId:other,correct:200,correctHits:200,attempts:200})).status,409);
-  assert.deepEqual((await (await call()).json()).records,[{nickname:"Fern Fox",wpm:20,accuracy:0.9901}]);
+  assert.deepEqual(await (await call({checkNickname:"Fern Fox",ownerId:other})).json(), {available:true});
+  assert.equal((await call({...score,ownerId:other,correct:200,correctHits:200,attempts:200})).status,200);
+  assert.deepEqual((await (await call()).json()).records,[{nickname:"Fern Fox",wpm:40,accuracy:1},{nickname:"Fern Fox",wpm:20,accuracy:0.9901}]);
   await call({...score,attempts:100});
   await call({...score,correct:90});
-  assert.deepEqual((await (await call()).json()).records,[{nickname:"Fern Fox",wpm:20,accuracy:1}]);
+  assert.deepEqual((await (await call()).json()).records,[{nickname:"Fern Fox",wpm:40,accuracy:1},{nickname:"Fern Fox",wpm:20,accuracy:1}]);
 });
 
 test("worldwide counter counts distinct attempts (including unranked races), not retries or submissions", async t => {

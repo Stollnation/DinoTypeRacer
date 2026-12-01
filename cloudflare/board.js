@@ -3,10 +3,10 @@ import { challengeNickname, challengeScore, isChallengeToken } from "../src/chal
 const reply = (status, data) => Response.json(data, {status, headers:{"Cache-Control":"no-store"}});
 const invalid = () => reply(400, {error:"Invalid score or nickname"});
 const unavailable = () => reply(503, {error:"Online scores are temporarily unavailable"});
-const bestSQL = `INSERT INTO challenge_best(alias,nickname,correct,accuracy_bp)
-  SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM challenge_owners WHERE alias=? AND owner_hash=?)
-  ON CONFLICT(alias) DO UPDATE SET nickname=excluded.nickname,correct=excluded.correct,accuracy_bp=excluded.accuracy_bp
-  WHERE (excluded.correct,excluded.accuracy_bp)>(challenge_best.correct,challenge_best.accuracy_bp)`;
+const bestSQL = `INSERT INTO challenge_best_by_owner(owner_hash,nickname,correct,accuracy_bp)
+  VALUES (?,?,?,?)
+  ON CONFLICT(owner_hash) DO UPDATE SET nickname=excluded.nickname,correct=excluded.correct,accuracy_bp=excluded.accuracy_bp
+  WHERE (excluded.correct,excluded.accuracy_bp)>(challenge_best_by_owner.correct,challenge_best_by_owner.accuracy_bp)`;
 
 async function ownerHash(token) {
   const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token));
@@ -19,7 +19,7 @@ export async function challengeBoard(request, db) {
   try {
     if (request.method === "GET") {
       const [scores,total] = await db.batch([
-        db.prepare("SELECT nickname,correct/5.0 AS wpm,accuracy_bp/10000.0 AS accuracy FROM challenge_best ORDER BY correct DESC,accuracy_bp DESC,alias LIMIT 50"),
+        db.prepare("SELECT nickname,correct/5.0 AS wpm,accuracy_bp/10000.0 AS accuracy FROM challenge_best_by_owner ORDER BY correct DESC,accuracy_bp DESC,owner_hash LIMIT 50"),
         db.prepare("SELECT plays FROM challenge_totals WHERE id=1")
       ]);
       return reply(200,{records:scores.results,plays:total.results[0].plays});
@@ -36,18 +36,9 @@ export async function challengeBoard(request, db) {
     const nickname=challengeNickname(checking?data.checkNickname:data?.nickname);
     const score=checking?null:challengeScore(data);
     if (!nickname || !isChallengeToken(data?.ownerId) || (!checking && !score)) return invalid();
-    const alias=nickname.toLowerCase(), hash=await ownerHash(data.ownerId);
-    const owner=db.prepare("SELECT owner_hash FROM challenge_owners WHERE alias=?").bind(alias);
-    if (checking) {
-      const row=await owner.first();
-      return reply(200,{available:!row || row.owner_hash===hash});
-    }
-    // D1 batch is transactional. Two first submissions cannot claim the same name.
-    const [,claim]=await db.batch([
-      db.prepare("INSERT OR IGNORE INTO challenge_owners(alias,owner_hash) VALUES(?,?)").bind(alias,hash),
-      owner,
-      db.prepare(bestSQL).bind(alias,nickname,data.correct,Math.round(score.accuracy*10000),alias,hash)
-    ]);
-    return claim.results[0]?.owner_hash===hash ? reply(200,{saved:true}) : reply(409,{error:"Name already taken"});
+    if (checking) return reply(200,{available:true});
+    const hash=await ownerHash(data.ownerId);
+    await db.prepare(bestSQL).bind(hash,nickname,data.correct,Math.round(score.accuracy*10000)).run();
+    return reply(200,{saved:true});
   } catch { return unavailable(); }
 }

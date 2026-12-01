@@ -3,7 +3,7 @@ import { CONFIG, STARTER_PASSAGES } from "./config.js";
 export function defaultState() {
   return {
     version: 1,
-    profile: { name: "", characterId: "nova", calibration: null, challengeTypingMode: "strict" },
+    profile: { name: "", characterId: "nova", calibration: null, challengeTypingMode: "strict", rotateChallengeStories: true },
     playerProfiles: {},
     profileLibraries: {},
     entitlements: { creator: false },
