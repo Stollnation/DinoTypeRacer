@@ -10,7 +10,7 @@ import { CONFIG, THEMES, STARTER_PASSAGES } from "../src/config.js";
 import { keyLabel, summarizeMistakes } from "../src/mistakes.js";
 import { FINISH_QUIPS, WINNER_QUIPS, resultQuip } from "../src/quips.js";
 import { adjustedAiBaseline, aiPaceLabel, clampAiPace, projectedAiRange } from "../src/difficulty.js";
-import { focusKeysForRace, mistypedKeyCounts, normalizedFocusKey } from "../src/focus-keys.js";
+import { focusKeysForRace, lifetimeMistakes, addMistakes, countedMistakes, normalizedFocusKey } from "../src/focus-keys.js";
 import { publicLeaderboardRecord } from "../src/online-leaderboard.js";
 
 test("online leaderboard records only expose public race fields", () => { const record = publicLeaderboardRecord({ id: "race-1", playerName: "Ada", date: "2026-07-29T00:00:00.000Z", level: 2, roundNumber: 4, passageTitle: "Practice", wpm: 61.2, accuracy: 0.98, time: 42, place: 1, perfect: true, mistakes: [{ expected: "a", typed: "s" }], finishOrder: [{ name: "Bot" }] }); assert.deepEqual(Object.keys(record), ["id", "playerName", "date", "level", "roundNumber", "passageTitle", "wpm", "accuracy", "time", "place", "perfect"]); assert.equal(record.playerName, "Ada"); assert.equal(record.perfect, true); });
@@ -267,24 +267,22 @@ test("race canvas preserves the native stage and runner aspect ratio", () => {
   assert.match(guide, /nova-runner-source\.png/);
   assert.match(guide, /prehistoric-Winter-stage-source\.png/);
 });
-test("frequent wrong keys are bold for one recovery level while spaces remain stats-only", () => {
-  const levelOne = Array.from({ length: 5 }, (_, index) => ({
-    championshipId: "level-1", playerName: "Jon", roundNumber: index + 1,
-    mistakes: index === 0 ? [
-      { typed: "e", expected: "a" }, { typed: "E", expected: "a" },
-      { typed: "e", expected: "a" }, { typed: "e", expected: "a" },
-      { typed: " ", expected: "j" }, { typed: " ", expected: "j" },
-      { typed: " ", expected: "j" }, { typed: " ", expected: "j" },
-    ] : [],
-  }));
-  const levelTwoPartial = [{ championshipId: "level-2", playerName: "Jon", roundNumber: 1, mistakes: [] }];
-  const counts = mistypedKeyCounts(levelOne, "Jon");
-  assert.equal(counts.e, 4);
-  assert.equal(counts[" "], 4);
-  assert.deepEqual(focusKeysForRace([...levelTwoPartial, ...levelOne], "Jon", "level-2"), ["e"]);
-  assert.equal(normalizedFocusKey(" "), null);
-  const levelTwoClean = Array.from({ length: 5 }, (_, index) => ({ championshipId: "level-2", playerName: "Jon", roundNumber: index + 1, mistakes: [] }));
-  assert.deepEqual(focusKeysForRace([...levelTwoClean, ...levelOne], "Jon", "level-3"), []);
+test("lifetime focus follows the two intended keys across levels, reloads, and overtakes", () => {
+  const misses = (expected, n) => Array.from({length:n}, () => ({expected, typed:"x"}));
+  const state = {records:[
+    {playerName:"Jon", mistakes:[...misses("A",4), ...misses("r",3), ...misses(" ",9)]},
+    {playerName:"Sam", mistakes:misses("z",12)}
+  ]};
+  const history = lifetimeMistakes(state,"Jon");
+  assert.deepEqual(focusKeysForRace(history), ["a","r"]);
+  addMistakes(history, misses("t",5));
+  assert.deepEqual(focusKeysForRace(history), ["t","a"]);
+  state.records = [];
+  const saved = lifetimeMistakes(JSON.parse(JSON.stringify(state)),"JON");
+  addMistakes(saved, misses("w",6));
+  assert.deepEqual(focusKeysForRace(saved), ["w","t"]);
+  assert.equal(countedMistakes(saved).reduce((n,m)=>n+m.count,0),27);
+  assert.equal(normalizedFocusKey(" "),null);
 });
 
 test("HD-to-4K layout uses fluid sizing and browser scrolling", () => {

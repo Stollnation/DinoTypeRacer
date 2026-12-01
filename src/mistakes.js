@@ -9,11 +9,12 @@ export function summarizeMistakes(mistakes = []) {
   const expected = new Map();
   const confusions = new Map();
   mistakes.forEach((mistake) => {
-    const expectedKey = keyLabel(mistake.expected);
+    const expectedKey = keyLabel(mistake.expected?.toLocaleLowerCase());
     const typedKey = keyLabel(mistake.typed);
-    expected.set(expectedKey, (expected.get(expectedKey) || 0) + 1);
-    const pair = `${expectedKey}\u0000${typedKey}`;
-    confusions.set(pair, (confusions.get(pair) || 0) + 1);
+    const count = mistake.count ?? 1;
+    expected.set(expectedKey, (expected.get(expectedKey) || 0) + count);
+    const pair = `${keyLabel(mistake.expected)}\u0000${typedKey}`;
+    confusions.set(pair, (confusions.get(pair) || 0) + count);
   });
   const byCount = (a, b) => b.count - a.count || a.label.localeCompare(b.label);
   return {

@@ -40,7 +40,14 @@ async function start() {
   session = new TypingSession(passage);
   player = { id:"player", name:"You", characterId:"nova", progress:0 };
   rivals = createAiRacers({ mode:"fixed", baselineWpm:30, fixedRatio:1, passageId:passage, characters:manifest.characters, playerCharacterId:player.characterId });
-  await renderer.loadRace(renderer.currentTrackId, [player, ...rivals]);
+  try {
+    await renderer.loadRace(renderer.currentTrackId, [player, ...rivals]);
+  } catch {
+    $("hint").textContent = "The track didn’t load. Check your connection and try again.";
+    again.textContent = "Retry track"; again.hidden = false;
+    return;
+  }
+  again.textContent = "Race again";
   const now = performance.now();
   draw(now); showText(now);
   $("hint").textContent = instructions;

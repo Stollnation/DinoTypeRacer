@@ -18,7 +18,7 @@ import { RaceRenderer } from "./renderer.js";
 import { keyLabel, summarizeMistakes } from "./mistakes.js";
 import { resultQuip } from "./quips.js";
 import { adjustedAiBaseline, aiPaceLabel, clampAiPace, projectedAiRange } from "./difficulty.js";
-import { focusKeysForRace, normalizedFocusKey } from "./focus-keys.js";
+import { addMistakes, countedMistakes, lifetimeMistakes, focusKeysForRace, normalizedFocusKey } from "./focus-keys.js";
 import { blankLevel, createCampaign, duplicateCampaign, exportCampaign, importCampaign, validateCampaign } from "./campaigns.js";
 import { activeNemeses, buildBossPassage, buildNemeses, typingDna, updateNemesisMastery } from "./nemesis.js";
 import { CUSTOM_RACER_ANCHOR, customRacerId, customRacerManifest, deleteCustomRacerAsset, loadCustomRacerAsset, renderCustomRacer, saveCustomRacerAsset, validateRacerFile } from "./custom-racers.js";
@@ -764,7 +764,7 @@ function saveManualPace(event) {
 
 function activeFocusKeys() {
   if (data.settings.focusKeyHelper === false) return [];
-  return focusKeysForRace(data.records, data.profile.name, championship?.id);
+  return focusKeysForRace(lifetimeMistakes(data, data.profile.name));
 }
 
 function raceTypingInstruction() {
@@ -1394,7 +1394,21 @@ function mountRace(showFirstRaceHelp) {
   $("#perfectCelebration").classList.add("hidden");
   $("#pauseOverlay").classList.add("hidden");
   cancelAnimationFrame(raceFrame);
-  void renderer.loadRace(setup.trackId, [racePlayer, ...raceRacers]).then(() => {
+  const prepareTrack = async () => {
+    $("#countdown").textContent = "Loading track…";
+    $("#raceCanvas").setAttribute("aria-busy", "true");
+    try {
+      await renderer.loadRace(setup.trackId, [racePlayer, ...raceRacers]);
+    } catch {
+      if (raceSetup !== setup || !raceActive) return;
+      $("#raceCanvas").setAttribute("aria-busy", "false");
+      const retry = document.createElement("button");
+      retry.className = "primary";
+      retry.textContent = "Track didn’t load — retry";
+      retry.onclick = prepareTrack;
+      $("#countdown").replaceChildren(retry);
+      return;
+    }
     if (raceSetup !== setup || !raceActive) return;
     setup.artReady = true;
     $("#raceCanvas").setAttribute("aria-busy", "false");
@@ -1406,7 +1420,8 @@ function mountRace(showFirstRaceHelp) {
       cancelAnimationFrame(raceFrame);
       raceFrame = requestAnimationFrame(updateRace);
     }
-  });
+  };
+  void prepareTrack();
 }
 
 function beginPreparedCountdown() {
@@ -1679,6 +1694,7 @@ function finishRace(now, { forcePlayerFirst = false } = {}) {
   const place = finishOrder.find((racer) => racer.id === "player").place;
   $("#racePlace").textContent = `${place} / ${finishOrder.length}`;
   const result = { id: `${raceSetup.quickIntro ? "quick" : "race"}-${Date.now()}`, championshipId: championship.id, playerName: racePlayer.name, date: new Date().toISOString(), mode: raceSetup.quickIntro ? "quick-test" : raceSetup.mode, difficulty: raceSetup.difficulty, level: championship.level, passageId: raceSetup.passage.id, passageTitle: raceSetup.passage.title, roundNumber: raceSetup.roundNumber, time, wpm: raceSession.wpm(now), peakWpm: raceSession.peakWpm(), accuracy: raceSession.accuracy, errors: raceSession.errors, perfect: raceSession.errors === 0, trackId: raceSetup.trackId, mistakes: raceSession.mistakes.map((mistake) => ({ ...mistake })), place, fieldSize: finishOrder.length, finishOrder: finishOrder.map((racer) => ({ ...racer })) };
+  addMistakes(lifetimeMistakes(data, result.playerName), result.mistakes);
   if (raceSetup.quickIntro) { finishQuickIntroRace(result, now, time); return; }
   const roundResult = { raceId: result.id, passageId: result.passageId, playerName: result.playerName, mistakes: result.mistakes, finishOrder, playerWpm: result.wpm, playerPlace: place };
   const replacedRace = replayingCompletedRace && replayingCompletedRace.roundNumber === result.roundNumber ? replayingCompletedRace : null;
@@ -1808,9 +1824,10 @@ function showSeriesResult(recordId) {
 
 function mistakesForReview(result, scope) {
   const playerName = result.playerName || data.profile.name || "Racer";
+  if (scope === "all") return countedMistakes(lifetimeMistakes(data, playerName));
   if (scope !== "series" || !result.championshipId) return (result.mistakes || []).map((mistake) => ({ ...mistake, passageTitle: result.passageTitle, roundNumber: result.roundNumber }));
   return data.records
-    .filter((record) => record.championshipId === result.championshipId && (record.playerName || playerName) === playerName)
+    .filter((record) => record.championshipId === result.championshipId && String(record.playerName || "").toLowerCase() === playerName.toLowerCase())
     .sort((a, b) => (a.roundNumber || 0) - (b.roundNumber || 0))
     .flatMap((record) => (record.mistakes || []).map((mistake) => ({ ...mistake, passageTitle: record.passageTitle, roundNumber: record.roundNumber })));
 }
@@ -1831,12 +1848,22 @@ function renderMistakeStats(result, scope = "race") {
   const summary = summarizeMistakes(mistakes);
   const rangeLabel = scope === "series" ? "five-race series" : "race";
   $("#mistakeStatsButton").textContent = (result.mistakes || []).length ? `Mistake Stats (${result.mistakes.length})` : "Mistake Stats (Perfect)";
-  $("#mistakeSummary").textContent = mistakes.length ? `${playerName} made ${mistakes.length} incorrect keypress${mistakes.length === 1 ? "" : "es"} in this ${rangeLabel}.` : `${playerName} had a perfect ${rangeLabel} - every keypress matched.`;
+  const total = summary.expected.reduce((sum, item) => sum + item.count, 0);
+  $("#mistakeSummary").textContent = scope === "all" ? `${playerName}: ${total} incorrect keypress${total === 1 ? "" : "es"} across all races.` : mistakes.length ? `${playerName} made ${mistakes.length} incorrect keypress${mistakes.length === 1 ? "" : "es"} in this ${rangeLabel}.` : `${playerName} had a perfect ${rangeLabel} - every keypress matched.`;
   $$('[data-mistake-scope]').forEach((button) => button.classList.toggle("selected", button.dataset.mistakeScope === scope));
   const maxCount = summary.expected[0]?.count || 1;
-  $("#mistakeChart").innerHTML = summary.expected.length ? summary.expected.slice(0, 8).map((item) => `<div class="mistake-bar"><span class="key-cap">${escapeHtml(item.label)}</span><div><i style="width:${Math.max(8, (item.count / maxCount) * 100)}%"></i></div><strong>${item.count}</strong></div>`).join("") : `<p class="mistake-empty">No missed keys to chart.</p>`;
+  const practiceKeys = focusKeysForRace(lifetimeMistakes(data, playerName));
+  $("#mistakeFocusLegend").textContent = practiceKeys.length
+    ? `★ Practice keys across all races: ${practiceKeys.map(keyLabel).join(" · ")}. Bars rank misses in this view.`
+    : "No practice keys yet.";
+  $("#mistakeChart").innerHTML = summary.expected.length ? summary.expected.slice(0, 8).map((item) => {
+    const star = practiceKeys.includes(item.label) ? '<span aria-label="Practice key">★ </span>' : "";
+    return `<div class="mistake-bar"><span class="key-cap"><span>${star}${escapeHtml(item.label)}</span></span><div><i style="width:${Math.max(8, (item.count / maxCount) * 100)}%"></i></div><strong>${item.count}</strong></div>`;
+  }).join("") : '<p class="mistake-empty">No missed keys to chart.</p>';
   $("#mistakeConfusions").innerHTML = summary.confusions.length ? summary.confusions.slice(0, 10).map((item) => `<div><span>Expected <kbd>${escapeHtml(item.expected)}</kbd></span><span>Pressed <kbd>${escapeHtml(item.typed)}</kbd></span><strong>x${item.count}</strong></div>`).join("") : `<p class="mistake-empty">No key confusions in this ${rangeLabel}.</p>`;
-  $("#mistakeContexts").innerHTML = mistakes.length ? mistakes.slice(0, 20).map((mistake) => `<div><code>${escapeHtml(mistakeContext(mistake, result))}</code><span>Race ${escapeHtml(mistake.roundNumber || result.roundNumber || 1)} - ${escapeHtml(mistake.passageTitle || result.passageTitle || "Passage")} - pressed <kbd>${escapeHtml(keyLabel(mistake.typed))}</kbd> at ${mistake.time.toFixed(1)}s</span></div>`).join("") + (mistakes.length > 20 ? `<small>Showing the first 20 of ${mistakes.length} mistakes.</small>` : "") : `<p class="mistake-empty">Nothing to review - excellent accuracy.</p>`;
+  $("#mistakeContextsSection").hidden = scope !== "race";
+  if (scope !== "race") { $("#mistakeContexts").replaceChildren(); return; }
+  $("#mistakeContexts").innerHTML = mistakes.length ? mistakes.slice(0, 15).map((mistake) => `<div><code>${escapeHtml(mistakeContext(mistake, result))}</code><span>Race ${escapeHtml(mistake.roundNumber || result.roundNumber || 1)} - ${escapeHtml(mistake.passageTitle || result.passageTitle || "Passage")} - pressed <kbd>${escapeHtml(keyLabel(mistake.typed))}</kbd> at ${mistake.time.toFixed(1)}s</span></div>`).join("") + (mistakes.length > 15 ? `<small>Showing the first 15 of ${mistakes.length} mistakes.</small>` : "") : `<p class="mistake-empty">Nothing to review - excellent accuracy.</p>`;
 }
 
 async function commitDashboardProfile(name, { toastMessage = true } = {}) {
@@ -1947,6 +1974,7 @@ function deleteProfileFromPicker(name) {
   const key = profileKey(requestedName);
   delete data.playerProfiles?.[key];
   delete data.profileLibraries?.[key];
+  if (data.mistakeHistory) data.mistakeHistory["racer:" + requestedName.toLowerCase()] = {};
   if (profileKey(data.profile.name) === key) {
     data.profile.name = "";
     data.profile.calibration = null;

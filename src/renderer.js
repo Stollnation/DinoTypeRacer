@@ -10,13 +10,20 @@ export class RaceRenderer {
     this.cameraState = null;
   }
 
-  loadRace(trackId, field) {
-    const urls = new Set(Object.values(this.track(trackId).layers || {}));
+  async loadRace(trackId, field) {
+    const layers = this.track(trackId).layers || {};
+    if (!layers.background) throw new Error("Missing track background");
+    const urls = new Set(Object.values(layers));
     for (const { characterId } of field) {
       const { animations } = this.character(characterId);
       for (const state of ["idle", "run", "win"]) urls.add(animations[state]?.file);
     }
-    return Promise.all([...urls].filter(Boolean).map(url => this.loadImage(url)));
+    await Promise.all([...urls].filter(Boolean).map(url => this.loadImage(url)));
+    // Sprites have a drawing fallback. A missing course does not.
+    for (const url of [layers.background, layers.track].filter(Boolean)) {
+      if (!this.images.has(url)) await this.loadImage(url);
+      if (!this.images.has(url)) throw new Error("Track artwork unavailable");
+    }
   }
 
   loadImage(url) {
@@ -24,8 +31,15 @@ export class RaceRenderer {
     if (this.pending.has(url)) return this.pending.get(url);
     const request = new Promise((resolve) => {
       const image = new Image();
-      image.onload = () => { this.images.set(url, image); resolve(); };
-      image.onerror = () => resolve(); // Keep the canvas fallback; retry next time.
+      const finish = ok => {
+        clearTimeout(timeout);
+        image.onload = image.onerror = null;
+        if (ok) this.images.set(url, image);
+        resolve();
+      };
+      const timeout = setTimeout(() => finish(false), 20000);
+      image.onload = () => finish(true);
+      image.onerror = () => finish(false);
       image.src = url;
     }).finally(() => this.pending.delete(url));
     this.pending.set(url, request);

@@ -295,10 +295,10 @@
           <button class="dialog-close" data-action="close-mistakes" aria-label="Close mistake stats">&times;</button>
           <p class="eyebrow">Race review</p>
           <h3 id="mistakeDialogTitle">Mistake Stats</h3>
-          <p id="mistakeSummary" class="mistake-summary"></p><div class="mistake-scope" role="group" aria-label="Mistake report range"><button class="secondary compact selected" data-mistake-scope="race">This race</button><button class="secondary compact" data-mistake-scope="series">All five races</button></div>
-          <section><h4>Most missed keys</h4><div id="mistakeChart" class="mistake-chart"></div></section>
+          <p id="mistakeSummary" class="mistake-summary"></p><div class="mistake-scope" role="group" aria-label="Mistake report range"><button class="secondary compact selected" data-mistake-scope="race">This race</button><button class="secondary compact" data-mistake-scope="series">All five races</button><button class="secondary compact" data-mistake-scope="all">All races</button></div>
+          <section><h4>Most missed keys</h4><p id="mistakeFocusLegend"></p><div id="mistakeChart" class="mistake-chart"></div></section>
           <section><h4>Key confusions</h4><div id="mistakeConfusions" class="mistake-confusions"></div></section>
-          <section><h4>Where they happened</h4><div id="mistakeContexts" class="mistake-contexts"></div></section>
+          <section id="mistakeContextsSection"><h4>Where they happened</h4><div id="mistakeContexts" class="mistake-contexts"></div></section>
         </dialog>
         <dialog id="leaderboardDialog" class="leaderboard-dialog" aria-labelledby="leaderboardDialogTitle">
           <button class="dialog-close" data-action="close-leaderboard" aria-label="Close leaderboard">&times;</button>
@@ -469,7 +469,7 @@
                 </div></details>
                 <details data-help-entry><summary>Change rival speed, missed-key hints, sound, or colors</summary><div>
                   <ul><li><strong>Computer difficulty:</strong> Move the slider down for slower rivals or up for faster ones. <strong>Projected rivals</strong> shows the expected WPM range. <strong>Change pace</strong> or <strong>Retake test</strong> lets you change your starting pace.</li>
-                  <li><strong>Missed-key helper:</strong> When enabled, it can bold letters you've repeatedly hit by mistake (four or more misses). It ignores whitespace and doesn't change your score. Disable it if you prefer plain text.</li>
+                  <li><strong>Missed-key helper:</strong> When enabled, it bolds up to two keys this player has missed most across races, based on the key the passage asked for. It ignores whitespace and doesn't change your score. Disable it if you prefer plain text.</li>
                   <li><strong>Key Noise:</strong> Turns typing feedback sounds on or off. The music note in the header separately controls race music.</li>
                   <li><strong>Colors</strong> changes the color scheme. <strong>Aa</strong> toggles high contrast. <strong>~ Reduce racer animation</strong> keeps the racers' poses steady while they advance; it doesn't change camera movement, menus, or fireworks.</li></ul>
                 </div></details>

@@ -48,9 +48,10 @@ const endpoint = "/.netlify/functions/challenge-leaderboard";
     await p.locator("#letters:enabled").waitFor();
     assert.equal(boardCalls().length, 0);
     await p.goto(origin + "/#challenge");
-    await p.getByText(/That nickname is already taken on the global board/).waitFor();
-    assert.ok(boardCalls().some(r => r.method() === "POST" && r.postDataJSON().checkNickname === "Sample Student"));
+    await p.locator("#challengeScreen.active").waitFor();
+    assert.match(await p.locator("#challengePostingNotice").innerText(), /posts your score publicly as Sample Student/);
+    assert.ok(!boardCalls().some(r => r.method() === "POST"));
     assert.deepEqual(errors, []);
-    console.log("Ready: Join race stays disabled and Save player stays local. Challenge still checks nicknames.");
+    console.log("Ready: Join race stays disabled and Save player stays local. Challenge accepts the nickname without reserving it.");
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });
