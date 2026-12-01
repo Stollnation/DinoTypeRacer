@@ -96,7 +96,6 @@ const challengeOwnerTokens = new Map();
 
 async function init() {
   const initialScreen=screenFromHash();
-  if(!data.profile.name && trailScreens.includes(initialScreen))requestedTrailScreen="adventure";
   const startInHelp = initialScreen === "help";
   const startInChallenge = screenFromHash() === "challenge";
   manifest = await fetch("assets/manifest.json").then((response) => response.json());
@@ -112,7 +111,6 @@ async function init() {
   renderPassageList();
   if (startInHelp) showHelp({ historyMode: "replace", from: null });
   else if (startInChallenge && data.profile.name) showChallengeLobby({ historyMode: "replace" });
-  else if(trailScreens.includes(initialScreen) && data.profile.name) await adventure.open(initialScreen,"replace");
   else showDashboard({ historyMode: "replace" });
   $("#helpButton").disabled = false;
 }
@@ -629,7 +627,7 @@ function restoreScreenFromHistory(screen) {
     if (currentScreen === "race" && screen !== "race" && raceActive) pauseRace(true);
     if (screen === "dashboard") showDashboard({ preserveRace: raceActive });
     else if (screen === "challenge") showChallengeLobby();
-    else if(trailScreens.includes(screen))void adventure.open(screen,"replace");
+    else if(trailScreens.includes(screen))showDashboard({ historyMode: "replace" });
     else if (screen === "library") showLibrary();
     else if (screen === "results") showFinishScreen();
     else if (screen === "podium" && championship?.rounds?.length) renderPodium();
