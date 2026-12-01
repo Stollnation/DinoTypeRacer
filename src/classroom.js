@@ -12,18 +12,12 @@ async function request(url,session,body){
   let data;try{data=await resp.json();}catch{throw Error('The local classroom server is unavailable.');}
   if(!resp.ok)throw Object.assign(new Error(data.error||'Could not reach the room.'),{status:resp.status});return data;
 }
-async function portrait(character){
-  const im=new Image();im.src=character.portrait;await im.decode();
-  const canvas=document.createElement('canvas');canvas.width=canvas.height=192;
-  const scale=Math.min(192/im.naturalWidth,192/im.naturalHeight), w=im.naturalWidth*scale,h=im.naturalHeight*scale;
-  canvas.getContext('2d').drawImage(im,(192-w)/2,(192-h)/2,w,h);
-  return {name:character.displayName,png:canvas.toDataURL('image/png').split(',')[1]};
-}
-export async function bindClassroom({passages,racers,nickname}){
+
+export async function bindClassroom({passages,racers,nickname,selectedRacer,roomRacers}){
   const $=id=>document.getElementById(id),dlg=$('dailyRoom'),area=$('dailyContent'),msg=$('dailyMessage'),exit=$('exitDaily');
   // Static hosting has no room server. Keep the normal game functional there.
   try{if((await request(API)).version!==1)return;}catch{return;}
-  $('dailyTeacherEntry').hidden=$('joinDailyRace').hidden=false;
+  $('dailyTeacherEntry').hidden=false;
   let session=null,view=null,timer,clock,offset=0,typing=null,renderKey='',sentIndex=0,sentErrors=0,busy=false,polling=false,flying=false;
   let clockText,roster,picks,start,words,hint,keyboard,lanes,subtitle,art=new Map();
   const say=s=>{msg.textContent=s;};
@@ -52,8 +46,13 @@ export async function bindClassroom({passages,racers,nickname}){
     catch(e){if(e.status)handle(e,s);else if(session===s)say('Connection interrupted. Reconnecting…');}finally{polling=false;}
   }
   function connect(s){clear();session=s;remember(s);show();area.append(node('p','Opening room…'));exit.textContent=s.role==='host'?'End room':'Leave room';poll();timer=setInterval(()=>{poll();flush();},550);clock=setInterval(updateClock,100);}
-  function image(id){
+  function image(id,localId){
     const im=node('img');im.alt='';im.width=64;im.height=64;const s=session,cache=art;
+    if(view?.rosterMode==='catalog'){
+      const look=racers().find(c=>c.id===localId) || roomRacers().find(c=>c.id===id);
+      if(look)im.src=look.portrait;
+      return im;
+    }
     if(!cache.has(id)){
       const entry={};cache.set(id,entry);
       entry.promise=fetch(url(s,'art/'+id),{headers:{Authorization:'Bearer '+s.credential}}).then(r=>{if(!r.ok)throw Error('Artwork unavailable');return r.blob();}).then(b=>{if(session!==s)return '';return entry.url=URL.createObjectURL(b);}).catch(()=>{cache.delete(id);return '';});
@@ -62,28 +61,40 @@ export async function bindClassroom({passages,racers,nickname}){
   }
   function chooseTeacher(){
     area.replaceChildren();say('');show();
-    const ps=passages(),cs=racers(),select=node('select'),preview=node('p',null,'daily-excerpt'),grid=node('div',null,'daily-dinos');
+    const ps=passages(),select=node('select'),preview=node('p',null,'daily-excerpt');
     for(const [i,p] of ps.entries())select.add(new Option((p.category?p.category+' · ':'')+p.title,String(i)));
     const previewPassage=()=>{preview.textContent=ps[Number(select.value)]?.text||'No enabled passages.';};select.onchange=previewPassage;previewPassage();
-    const options=cs.map(c=>{
-      const label=node('label',null,'daily-card'),im=node('img'),box=node('input');box.type='checkbox';box.checked=true;im.src=c.portrait;im.alt='';label.append(box,im,node('span',c.displayName+(c.custom?' · Custom':'')));grid.append(label);return {box,c};
-    });
     const create=button('Open room',async()=>{
-      if(busy)return;const chosen=options.filter(o=>o.box.checked),p=ps[Number(select.value)];
-      if(!p||chosen.length<1||chosen.length>32){say('Pick a passage and 1–32 racers. Each racer is one seat.');return;}
-      busy=true;create.disabled=true;exit.disabled=true;say('Preparing the selected portraits…');
-      try{const payload={title:p.title,text:p.text,racers:await Promise.all(chosen.map(o=>portrait(o.c)))};
-        connect(await request(API,null,payload));
-      }catch(e){say(e.message);}finally{busy=false;create.disabled=false;exit.disabled=false;}
+      const p=ps[Number(select.value)];if(busy||!p)return;
+      busy=true;create.disabled=exit.disabled=true;
+      try{connect(await request(API,null,{title:p.title,text:p.text,rosterMode:'catalog'}));}
+      catch(e){say(e.message);}finally{busy=false;create.disabled=exit.disabled=false;}
     },true);
-    area.append(node('h3','Set up today’s race'),field('Passage',select),preview,node('h4','Racers to share'),node('p','Each selected racer is one seat. Only these portraits and this passage are shared. Add your own dinos in Custom Racer.'),grid,create);
+    area.append(node('h3','Set up today’s race'),field('Passage',select),preview,node('p','Up to 32 students can race. Each student chooses a local racer.'),create);
   }
-  function chooseStudent(){
+  async function chooseStudent(){
     area.replaceChildren();say('');show();const form=node('form'),name=node('input'),code=node('input');
     name.type=code.type='text';name.maxLength=24;name.value=nickname();name.required=true;name.autocomplete='off';code.inputMode='numeric';code.pattern='[0-9]{4}';code.maxLength=4;code.required=true;code.autocomplete='off';code.placeholder='4 digits';
+    const local=node('select'),proxy=node('select'),im=node('img'),explanation=node('p');
+    const lookList=await selectedRacer(),looks=lookList.looks;
+    for(const c of looks)local.add(new Option(c.displayName,c.id));
+    for(const c of roomRacers().filter(r=>!r.captured))proxy.add(new Option(c.displayName,c.id));
+    local.value=lookList.id;im.width=96;im.height=72;im.style.objectFit='contain';im.alt='Your racer';
+    const proxyLabel=field('Racer shown to classmates',proxy);
+    function preview(){
+      const c=looks.find(c=>c.id===local.value)||looks[0];im.src=c.portrait;proxyLabel.hidden=!c.custom;
+      explanation.textContent=c.custom?'Your drawing stays on this screen. Classmates see the stock racer you choose.':'Classmates see this racer.';
+    }
+    local.onchange=preview;preview();
     const join=node('button','Join lobby','primary');join.type='submit';
-    form.append(field('Racer nickname',name),field('Enter race code',code),join);area.append(node('h3','Join race'),form);
-    (name.value?code:name).focus();form.onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;join.disabled=exit.disabled=true;try{connect(await request(API+'/'+code.value+'/join',null,{name:name.value.trim()}));}catch(err){say(err.message);}finally{busy=false;join.disabled=exit.disabled=false;}};
+    form.append(field('Racer nickname',name),field('Enter race code',code),field('Your racer',local),im,proxyLabel,explanation,join);
+    area.append(node('h3','Join race'),form);(name.value?code:name).focus();
+    form.onsubmit=async e=>{
+      e.preventDefault();if(busy)return;busy=true;join.disabled=exit.disabled=true;
+      const c=looks.find(c=>c.id===local.value)||looks[0];
+      try{const session=await request(API+'/'+code.value+'/join',null,{name:name.value.trim(),racer:c.custom?proxy.value:c.id});connect({...session,localRacer:c.id});}
+      catch(err){say(err.message);}finally{busy=false;join.disabled=exit.disabled=false;}
+    };
   }
   function updateClock(){
     if(!session||!view||view.startAt===null||!clockText)return;
@@ -98,8 +109,12 @@ export async function bindClassroom({passages,racers,nickname}){
     subtitle=node('h3',v.title);area.append(subtitle);
     if(lobby){
       area.append(node('p','Room code: '+session.code,'daily-code'));
-      area.append(node('p',session.role==='host'?'Share the code. Start when every student has a dino.':'Choose your dino. Your teacher starts the race.'));
-      if(session.role==='student'){picks=node('div',null,'daily-dinos');area.append(picks);}
+      if(session.role==='host')area.append(node('p','Share the code. Start when the class is ready.'));
+      else if(v.rosterMode!=='catalog')area.append(node('p','Choose your dino. Your teacher starts the race.'));
+      if(session.role==='student' && v.rosterMode==='catalog'){
+        const me=v.players.find(p=>p.id===session.id);
+        if(me)area.append(image(me.racer,session.localRacer),node('p','Your seat is ready. Wait for your teacher to start.'));
+      }else if(session.role==='student'){picks=node('div',null,'daily-dinos');area.append(picks);}
       roster=node('ul',null,'daily-roster');area.append(roster);
       if(session.role==='host'){start=button('Start race',()=>act('start'),true);area.append(start);}
     }else{
@@ -157,7 +172,7 @@ export async function bindClassroom({passages,racers,nickname}){
         lastList=state;
         const sorted=[...v.players].sort((a,b)=>(a.place||999)-(b.place||999)||b.index-a.index||Number(a.id)-Number(b.id));
         for(const p of v.players){
-          let lane=lanes.querySelector('[data-seat="'+p.id+'"]');if(!lane){lane=node('div',null,'daily-lane');lane.dataset.seat=p.id;const track=node('div',null,'daily-rail');track.append(image(p.racer));lane.append(node('span',p.name),track);lanes.append(lane);}
+          let lane=lanes.querySelector('[data-seat="'+p.id+'"]');if(!lane){lane=node('div',null,'daily-lane');lane.dataset.seat=p.id;const track=node('div',null,'daily-rail');track.append(image(p.racer,p.id===session.id?session.localRacer:null));lane.append(node('span',p.name),track);lanes.append(lane);}
           lane.lastChild.style.setProperty('--distance',(p.index/v.text.length*100)+'%');
         }
         lanes.querySelectorAll('.daily-lane').forEach(l=>{if(!v.players.some(p=>p.id===l.dataset.seat))l.remove();});
@@ -167,7 +182,14 @@ export async function bindClassroom({passages,racers,nickname}){
     }
   }
   $('hostDailyRace').onclick=chooseTeacher;$('joinDailyRace').onclick=chooseStudent;
-  exit.onclick=async()=>{if(busy)return;if(!session){clear();dlg.close();return;}const host=session.role==='host';if(host&&!window.confirm('End this room for everyone?'))return;await act(host?'end':'leave');};
+  exit.onclick=async()=>{
+    if(busy)return;
+    if(!session){clear();dlg.close();return;}
+    const host=session.role==='host';
+    if(host&&!window.confirm('End this room for everyone?'))return;
+    const reply=await act(host?'end':'leave');
+    if(!reply && session){clear();dlg.close();}
+  };
   dlg.addEventListener('cancel',e=>{if(session||busy)e.preventDefault();});
   let saved;try{saved=JSON.parse(sessionStorage.getItem(KEY));}catch{}
   if(saved&&/^\d{4}$/.test(saved.code)&&typeof saved.credential==='string')connect(saved);

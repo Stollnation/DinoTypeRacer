@@ -16,11 +16,19 @@ This repo is ready for Netlify as a static site. Use `npm run build` as the buil
 
 ## Data
 
-The player profile, calibration, settings, custom passages, race records, and best replay are stored only in browser local storage under `typing-race:v1`. There are no accounts, analytics, network services, or online multiplayer.
+The player profile, calibration, settings, custom passages, Championship records and best replay use browser local storage under `typing-race:v1`. Uploaded racers and Adventure progress use IndexedDB. Creator’s camp can export a portable backup of all three. Completed Daily Challenges can post to the public Challenge leaderboard.
+
+## Adventure
+
+Save a nickname in Race Setup and choose **Adventure**. The 15-stop trail has three dinosaur encounters. Open **Field guide** for seven more catches, starting with Pebbleclub at level 1. Beat the named dinosaur over 60 seconds and meet its accuracy goal. Field races keep your place on the trail.
+
+Choose **Saddle & ride** after a catch, or visit the **Sanctuary → Saddlery** to change riders or remove the saddle. You can equip any captured ability separately. On the track, a notice identifies each ability activation. After a typing slip, **Adrenaline Boost** restores lost strides.
+
+The map remembers fork choices, typing mode and difficulty. Encounter retries reuse the same text and pace. Optional placement unlocks harder tiers without moving the player past a capture. After the summit, a rematch keeps the collection and buildings. The local classroom pilot is described in [Race of the Day](docs/RACE_OF_THE_DAY.md).
 
 ## Project map
 
-- `assets/manifest.json` is the single registry for runners and tracks.
+- `assets/manifest.json` registers standard runners and tracks. `src/adventure.js` defines expedition stops, named captures and abilities. See [the Adventure pilot and its playable checkpoints](docs/ADVENTURE_PILOT.md).
 - `assets/characters/<id>/` contains one replaceable file per animation state.
 - `assets/tracks/<id>/` contains replaceable scene layers.
 - `src/typing.js` owns typing measurement.

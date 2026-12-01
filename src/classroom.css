@@ -1,4 +1,7 @@
 #dailyTeacherEntry[hidden],#joinDailyRace[hidden]{display:none}
+#dashboardProfileForm #joinDailyRace:disabled { background: #e5e5e5; border-color: #c3c3c3; color: #595959; box-shadow: none; opacity: 1; cursor: not-allowed; transform: none; }
+.ready-player-card .practice-shortcut { display: inline-block; margin: .3rem 0 0; font-size: .85rem; font-weight: 750; color: var(--ink); }
+.practice-shortcut small { font-weight: 500; }
 #dailyRoom{box-sizing:border-box;width:min(44rem,94vw);max-height:90dvh;overflow:auto;padding:clamp(1rem,2vw,1.7rem);color:var(--ink,#173e53);border:2px solid var(--line,#b79c72);background:var(--panel,#fffaf0);border-radius:16px}
 #dailyRoom::backdrop{background:#142e3acc}
 #dailyRoom h2,#dailyRoom h3,#dailyRoom h4,#dailyRoom p{margin:.35rem 0 .65rem}

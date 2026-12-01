@@ -19,8 +19,9 @@ const server=createServer(async(req,res)=>{
     const path=decodeURIComponent(new URL(req.url,'http://'+authority).pathname);
     if(path==='/api/classroom'||path.startsWith('/api/classroom/')){await api(req,res,path);return;}
     if(!['GET','HEAD'].includes(req.method)){res.writeHead(405).end();return;}
-    if(path.includes('\\')||path.split('/').some(s=>s.startsWith('.')||s.includes(':'))||!(/^\/(?:assets|src)\//.test(path)||['/','/index.html','/styles.css','/adventure.css'].includes(path))){res.writeHead(404).end();return;}
-    const file=join(root,path==='/'?'index.html':path.slice(1));
+    if(path==='/practice'){res.writeHead(308,{Location:'/practice/'}).end();return;}
+    if(path.includes('\\')||path.split('/').some(s=>s.startsWith('.')||s.includes(':'))||!(/^\/(?:assets|src)\//.test(path)||['/','/practice/','/practice/index.html','/index.html','/styles.css','/adventure.css'].includes(path))){res.writeHead(404).end();return;}
+    const file=join(root,path.endsWith('/')?path.slice(1)+'index.html':path.slice(1));
     if(!statSync(file).isFile()){res.writeHead(404).end();return;}
     res.writeHead(200,{'Content-Type':types[extname(file)]||'application/octet-stream','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});
     if(req.method==='HEAD')res.end();else createReadStream(file).on('error',()=>res.destroy()).pipe(res);

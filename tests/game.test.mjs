@@ -142,11 +142,11 @@ test("ordinal suffixes handle teens", () => { assert.equal(ordinal(1), "1st"); a
 
 test("manifest stages preserve valid lane geometry and scale past twenty tracks", () => {
   const manifest = JSON.parse(readFileSync(new URL("../assets/manifest.json", import.meta.url), "utf8"));
-  assert.equal(manifest.tracks.length, 10);
+  assert.equal(manifest.tracks.length, 13);
   assert.ok(manifest.tracks.every((track) => track.id && track.displayName));
   assert.ok(manifest.characters.every((character) => character.id && character.displayName));
-  assert.deepEqual(manifest.tracks.map((track) => track.id), ["prehistoric-winter", "prehistoric-wilds", "prehistoric-canyon", "prehistoric-arctic", "prehistoric-wetlands", "moonfen-mire", "emberfall-caldera", "glowcap-caverns", "tempest-coast", "eclipse-dunes"]);
-  assert.deepEqual(manifest.tracks.map((track) => track.displayName), ["Prehistoric Winter", "Prehistoric Wilds", "Prehistoric Canyon", "Prehistoric Arctic", "Prehistoric Wetlands", "Moonfen Mire", "Emberfall Caldera", "Glowcap Caverns", "Tempest Coast", "Eclipse Dunes"]);
+  assert.deepEqual(manifest.tracks.map((track) => track.id), ["prehistoric-winter", "prehistoric-wilds", "prehistoric-canyon", "prehistoric-arctic", "prehistoric-wetlands", "moonfen-mire", "emberfall-caldera", "glowcap-caverns", "tempest-coast", "eclipse-dunes", "amber-redwoods", "opal-tidepools", "thunderhead-falls"]);
+  assert.deepEqual(manifest.tracks.map((track) => track.displayName), ["Prehistoric Winter", "Prehistoric Wilds", "Prehistoric Canyon", "Prehistoric Arctic", "Prehistoric Wetlands", "Moonfen Mire", "Emberfall Caldera", "Glowcap Caverns", "Tempest Coast", "Eclipse Dunes", "Amber Redwoods", "Opal Tidepools", "Thunderhead Falls"]);
   const wilds = manifest.tracks.find((track) => track.id === "prehistoric-wilds");
   for (const track of manifest.tracks.slice(4)) {
     assert.deepEqual(track, { ...wilds, id: track.id, displayName: track.displayName,

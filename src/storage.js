@@ -21,10 +21,10 @@ export function defaultState() {
   };
 }
 
-export function loadState(storage = localStorage) {
+export function loadState(storage) {
   const fallback = defaultState();
   try {
-    const saved = JSON.parse(storage.getItem(CONFIG.storageKey));
+    const saved = JSON.parse((storage||globalThis.localStorage).getItem(CONFIG.storageKey));
     if (!saved || saved.version !== 1) return fallback;
     const settings = { ...fallback.settings, ...(saved.settings || {}) };
     const savedPassages = (Array.isArray(saved.passages) ? saved.passages : [])

@@ -33,6 +33,9 @@ if (!onPhone) {
   const link = document.querySelector("#phoneGameLink");
   const status = document.querySelector("#phoneStatus");
   const syncLink = () => {
+    if (location.hash === "#adventure" && !document.documentElement.classList.contains("keyboard-game")) {
+      enterGame();
+    }
     link.value = mobileGameLink(location.hash);
     document.querySelector("#phonePlay").textContent = location.hash === "#challenge" ? "Play the Daily Challenge" : "Play Dino Type Racer";
   };

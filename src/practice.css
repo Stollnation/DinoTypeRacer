@@ -1,0 +1,21 @@
+:root { color-scheme: light; font: 100%/1.45 system-ui,sans-serif; color:#153d47; background:#e9f2e8; }
+* { box-sizing:border-box; }
+body { margin:0; }
+main { width:min(64rem,94%); margin:clamp(.7rem,2vh,1.6rem) auto 2rem; }
+header { display:flex; align-items:center; gap:.75rem; }
+header a,button { border:0; border-radius:.65rem; padding:.65rem .95rem; font-weight:800; background:#124b57; color:white; text-decoration:none; }
+h1 { font-size:clamp(1.55rem,4vw,2.35rem); line-height:1.05; margin:0; }
+small,label { font-weight:700; }
+main > p { margin:.5rem 0 .8rem; }
+canvas { display:block; margin:auto; width:min(100%,100vh); height:auto; aspect-ratio:1530/724; border-radius:.9rem; background:#326759; }
+section { margin-top:.8rem; padding:clamp(.8rem,2vw,1.45rem); background:#fffaf0; border:1px solid #c4b897; border-radius:.9rem; }
+#passage { font:clamp(1.05rem,2.4vw,1.5rem)/1.6 ui-monospace,monospace; white-space:pre-wrap; margin:0 0 .8rem; }
+#done { color:#35745d; }
+mark { background:#ffda68; color:#102d33; border-bottom:3px solid currentColor; }
+mark.missed { background:#ffd5cf; color:#9c2215; }
+input { width:min(6rem,100%); padding:.35rem .5rem; font:inherit; border:1px solid #52757b; border-radius:.35rem; }
+input:focus-visible,button:focus-visible,a:focus-visible { outline:3px solid #006ba2; outline-offset:2px; }
+#hint { margin:.5rem 0; }
+output { font-weight:700; }
+button { display:block; margin-top:.8rem; font-size:1rem; cursor:pointer; }
+[hidden] { display:none; }

@@ -32,7 +32,7 @@ export class RaceRenderer {
     return request;
   }
 
-  character(id) { return this.manifest.characters.find((item) => item.id === id) || this.manifest.characters[0]; }
+  character(id) { return this.manifest.characters.find((item) => item.id === id) || this.trailCharacters?.find(item=>item.id===id) || this.manifest.characters[0]; }
   track(id = this.currentTrackId) { return this.manifest.tracks.find((item) => item.id === id) || this.manifest.tracks[0]; }
   setTrack(id) { this.currentTrackId = this.track(id)?.id; this.cameraState = null; }
 
@@ -198,14 +198,27 @@ export class RaceRenderer {
         const footAnchorY = character.footAnchorY ?? frameHeight;
         const drawX = (useCenterAnchor ? x - width * 0.5 : x - width * 0.38) + offsetX;
         const drawY = (useCenterAnchor ? laneY - height * 0.5 : laneY - height * (footAnchorY / frameHeight)) + offsetY;
+        if(racer.trailEffect && time-racer.trailEffect.now<800){
+          ctx.save();
+          const reach=this.reducedMotion?1:Math.min(1,(time-racer.trailEffect.now)/300);
+          const shield=racer.trailEffect.name==="Frill shield";
+          ctx.strokeStyle=shield?"#9ce3de":"#f4d588";
+          ctx.lineWidth=Math.max(2,width*.025);
+          ctx.beginPath();
+          if(shield)ctx.ellipse(drawX+width*.72,drawY+height*.56,width*.16,height*.27,0,0,Math.PI*2);
+          else for(let i=0;i<3;i++){const y=drawY+height*(.61+i*.06);ctx.moveTo(drawX+width*.35,y);ctx.lineTo(drawX+width*(.22-i*.07-reach*.12),y);}
+          ctx.stroke();ctx.restore();
+        }
         const rotation = isPlayer ? this.keyHitRotation(racer, time) : 0;
+        let spriteX=drawX, spriteY=drawY;
         if (rotation) {
           ctx.translate(drawX + width * 0.5, drawY + height * 0.5);
           ctx.rotate(rotation);
-          ctx.drawImage(image, frameIndex * frameWidth, 0, frameWidth, frameHeight, -width * 0.5, -height * 0.5, width, height);
-        } else {
-          ctx.drawImage(image, frameIndex * frameWidth, 0, frameWidth, frameHeight, drawX, drawY, width, height);
+          spriteX=-width*.5;
+          spriteY=-height*.5;
         }
+        ctx.drawImage(image,frameIndex*frameWidth,0,frameWidth,frameHeight,spriteX,spriteY,width,height);
+        if(racer.rider)this.drawMountTack?.(ctx,racer.characterId,racer.rider,spriteX,spriteY,width,height);
       } else {
         const radius = 24 * (track.laneScales?.[laneIndex] ?? 1);
         ctx.fillStyle = character.color;

@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="src/classroom.css" />
     <link rel="stylesheet" href="src/help.css" />
     <link rel="stylesheet" href="src/mobile-handoff.css" />
+    <link rel="stylesheet" href="src/adventure.css" />
   </head>
   <body>
     <main id="phoneLobby" aria-labelledby="phoneTitle">
@@ -96,7 +97,8 @@
         <section class="screen dashboard-screen" id="dashboardScreen" aria-labelledby="dashboardTitle">
           <div class="dashboard-head">
             <div class="ready-player-card">
-              <form id="dashboardProfileForm" class="ready-profile" autocomplete="off"><span class="profile-step-badge" aria-hidden="true">1</span><label for="dashboardPlayerName">Racer nickname</label><input id="dashboardPlayerName" name="gameAliasReady" type="text" maxlength="24" size="22" autocomplete="section-game-ready nickname" data-lpignore="true" data-1p-ignore="true" data-form-type="other" inputmode="text" autocapitalize="words" spellcheck="false" required /><button class="secondary compact" id="saveDashboardPlayer" type="submit">Save player</button><button class="secondary compact" type="button" data-action="load-profile">Load player</button><button type="button" id="joinDailyRace" class="secondary compact" hidden>Join race</button></form>
+              <form id="dashboardProfileForm" class="ready-profile" autocomplete="off"><span class="profile-step-badge" aria-hidden="true">1</span><label for="dashboardPlayerName">Racer nickname</label><input id="dashboardPlayerName" name="gameAliasReady" type="text" maxlength="24" size="22" autocomplete="section-game-ready nickname" data-lpignore="true" data-1p-ignore="true" data-form-type="other" inputmode="text" autocapitalize="words" spellcheck="false" required /><button class="secondary compact" id="saveDashboardPlayer" type="submit">Save player</button><button class="secondary compact" type="button" data-action="load-profile">Load player</button><button type="button" id="joinDailyRace" class="secondary compact" disabled title="Classroom joining is currently unavailable">Join race</button></form>
+              <a class="practice-shortcut" href="practice/">Practice Race <small>· No nickname needed</small></a>
               <p id="nicknameStepHint" class="nickname-step-hint hidden"><span aria-hidden="true">↑</span> Save your nickname to try the Daily Challenge or set your starting pace.</p>
               <p id="nicknameAvailability" class="nickname-availability hidden" role="status"></p>
             </div>
@@ -116,6 +118,7 @@
               <div class="pace-challenge-action">
                 <button id="challengeButton" class="challenge-button" type="button" data-action="challenge-lobby" aria-describedby="challengeDescription">DAILY CHALLENGE</button>
                 <small id="challengeDescription">60 seconds · No pace test needed</small>
+                <button class="secondary compact" type="button" id="adventureButton" data-trail="map">Adventure</button>
               </div>
             </div>
           </div>
@@ -161,7 +164,7 @@
             <button class="studio-tool" data-action="typing-dna"><span class="camp-tool-label">See what to practice</span><b>Typing DNA</b><small id="nemesisSummary">See strengths and Nemeses</small></button>
             <span id="familyProfileSummary" class="hidden"></span>
           </section>
-          <section class="browser-transfer" id="dailyTeacherEntry" hidden><div><h3>Race of the Day</h3><p>Pick a passage and a dino roster, then start a race with a room code. Free local preview.</p></div><button class="primary compact" type="button" id="hostDailyRace">Host a race</button></section>
+          <section class="browser-transfer" id="dailyTeacherEntry" hidden><div><h3>Race of the Day</h3><p>Pick a passage and share a private room code for up to 32 students.</p></div><button class="primary compact" type="button" id="hostDailyRace">Host a race</button></section>
           <section class="browser-transfer" aria-labelledby="transferTitle">
             <div><h3 id="transferTitle">Move to another computer</h3><p>Export all players, saved races, passages, campaigns, and racer artwork in one private file. Nothing is uploaded.</p></div>
             <div class="transfer-actions"><button type="button" class="secondary compact" id="exportBrowserSave">Export backup</button><button type="button" class="secondary compact" id="importBrowserSave">Import backup</button><input type="file" id="browserBackupFile" accept=".dinobackup" hidden></div>
@@ -169,6 +172,25 @@
           </section></details>
         </section>
 
+        <section class="screen trail-screen" id="adventureScreen" aria-labelledby="trailHeading">
+          <header class="trail-head"><div><p class="trail-kicker">Adventure · <span id="trailPlayer"></span></p><h2 id="trailHeading" tabindex="-1">Fern Trail</h2><p id="trailSubtitle"></p></div><nav><button class="secondary" data-trail="guide">Field guide</button><button class="secondary" data-trail="sanctuary">Sanctuary</button><button class="secondary" data-action="home">Race setup</button></nav></header>
+          <div class="trail-grid"><div id="trailChart" class="trail-chart" role="group" aria-label="Expedition map, levels 1 to 15"></div><aside><div class="trail-panel" id="trailBrief"></div><p id="trailInspection" role="status"></p><details class="trail-panel"><summary>Racer, ability &amp; difficulty</summary><div id="trailSettings"></div></details><p class="trail-save" role="status"></p></aside></div>
+          <section id="fieldGuide" class="trail-panel" aria-labelledby="fieldGuideTitle" hidden>
+            <header class="trail-head"><div><h3 id="fieldGuideTitle" tabindex="-1">Field guide</h3><p id="fieldGuideCount"></p></div><button class="secondary" data-trail="close-guide">Back to trail</button></header>
+            <div class="field-guide-grid" id="fieldGuideEntries"></div>
+          </section>
+        </section>
+        <section class="screen trail-screen" id="sanctuaryScreen" aria-labelledby="habitatTitle">
+          <header class="trail-head"><div><p class="trail-kicker" id="habitatPlayer"></p><h2 id="habitatTitle" tabindex="-1">Sanctuary</h2></div><nav><button class="secondary" data-trail="guide">Field guide</button><button class="primary" data-trail="map">Return to map</button></nav></header>
+          <div class="trail-grid">
+            <div><div id="habitatScene" class="habitat-scene" aria-label="Sanctuary habitat"></div><div class="trail-panel"><h3>Build a habitat</h3><div id="habitatBuilds"></div></div></div>
+            <aside class="trail-panel"><h3>Saddlery</h3><div id="habitatSettings"></div></aside>
+          </div>
+          <section class="trail-panel"><h3 id="collectionHeading">Your dinosaurs</h3><div id="habitatCollection"></div></section><p class="trail-save" role="status"></p>
+        </section>
+        <section class="screen trail-screen" id="trailResultScreen" aria-labelledby="trailResultTitle"><article class="trail-result trail-panel">
+          <img id="trailResultPortrait" alt=""><p class="trail-kicker" id="trailResultByline"></p><h2 id="trailResultTitle" tabindex="-1"></h2><strong id="trailResultMetrics"></strong><p id="trailResultDetail"></p><p id="trailWallet"></p><div id="trailResultActions"></div><p class="trail-save" role="status"></p>
+        </article></section>
         <section class="screen challenge-screen" id="challengeScreen" aria-labelledby="challengeLobbyTitle">
           <div class="challenge-lobby-head">
             <div><p class="eyebrow">Dino Type Racer · Time Trial</p><h2 id="challengeLobbyTitle" tabindex="-1">The 60-Second Challenge</h2></div>
@@ -215,6 +237,7 @@
             <div class="race-stats"><div><span>WPM</span><strong id="raceWpm">0</strong></div><div><span id="raceAccuracyLabel">Accuracy</span><strong id="raceAccuracy">100%</strong></div><div id="challengeTextAccuracyStat" class="hidden"><span>Text accuracy</span><strong id="challengeTextAccuracy">—</strong></div><div id="racePlaceStat"><span>Place</span><strong id="racePlace">1 / 5</strong></div><div id="challengeClockStat" class="hidden"><span>Time left</span><strong id="challengeClock" role="timer">1:00</strong></div><button class="secondary compact hidden" id="raceLastResultsButton" data-action="last-results">Last results</button><button class="secondary compact" data-action="race-controls">Race setup</button><button class="secondary compact" id="racePauseButton" data-action="pause">Pause</button><button class="secondary compact race-help-button" id="raceHelpButton" type="button" data-action="help" aria-label="Game help" title="Pause and open Game Help">?</button></div>
           </div>
           <div class="race-canvas-wrap"><canvas id="raceCanvas" width="1823" height="863" aria-label="Five runners racing across a dinosaur track"></canvas><div class="countdown" id="countdown">3</div><div class="finish-overlay hidden" id="finishOverlay"><strong id="finishPlaceNumber">1</strong><span id="finishPlaceLabel">You placed 1st</span><img class="perfect-celebration hidden" id="perfectCelebration" alt="Perfect typing!" /></div><div class="quick-result-overlay hidden" id="quickResultOverlay"><div><p class="eyebrow">Quick race complete</p><h3 id="quickResultTitle">Nice run!</h3><p id="quickResultSummary"></p><div class="quick-result-grid"><span><b id="quickResultWpm">0</b> WPM</span><span><b id="quickResultAccuracy">100%</b> accuracy</span><span><b id="quickResultPlace">1st</b> place</span></div><p class="quick-sync-status" id="quickLeaderboardStatus">Score saved on this browser.</p><div class="quick-result-actions"><button class="secondary" data-action="open-leaderboard">Leaderboard</button><button class="primary" data-action="continue-after-quick-race">Continue to races</button></div></div></div><div class="pause-overlay hidden" id="pauseOverlay"><strong>Race paused</strong><p>Press Escape or Resume when you are ready.</p><div class="pause-actions"><button class="primary" data-action="resume">Resume</button><button class="secondary" data-action="restart-race">Restart race</button><!-- QA shortcut, if needed again: <button class="secondary debug-finish-button" data-action="debug-finish-first">Finish race first</button> --></div></div>
+            <div class="trail-event" id="trailEvent" role="status" aria-live="polite" aria-atomic="true"><strong></strong><span></span></div>
             <div class="quick-result-overlay hidden" id="challengeResultOverlay" role="region" aria-labelledby="challengeResultTitle">
             <div>
               <p class="eyebrow">60-second Challenge</p><h3 id="challengeResultTitle">Time’s up!</h3>
@@ -235,6 +258,7 @@
             </div>
             </div>
           </div>
+          <div class="trail-hud" id="trailHud" hidden><img id="trailSkillPortrait" alt="" hidden><strong id="trailSkillStatus" role="status"></strong><span id="trailSprintTicks" hidden aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><button class="secondary compact" id="trailBoost" type="button">Adrenaline Boost</button><span id="trailBoostHint"></span></div>
           <div class="typing-card race-typing focus-ring" id="raceTyping" tabindex="0" aria-label="Race typing area">
             <div class="typing-meta"><span id="raceHint">The race starts after the countdown</span><span id="raceProgressStat"><strong id="raceProgress">0</strong>% complete</span></div>
             <div class="typing-viewport"><p class="typing-copy"><span class="typed"></span><span class="cursor"></span><span class="error"></span><span class="remaining"></span></p></div>
@@ -377,7 +401,7 @@
             <div class="workshop-editor">
               <div class="workshop-controls"><label>Racer nickname<input id="customRacerName" name="gameAliasWorkshop" type="text" autocomplete="section-game-workshop nickname" data-lpignore="true" data-1p-ignore="true" data-form-type="other" maxlength="30" value="My Racer" /></label><label>Background<select id="customRacerMode"><option value="alpha">Already transparent</option><option value="pink">Remove hot pink</option></select></label><label>Pink tolerance<input id="customRacerTolerance" type="range" min="20" max="160" value="70" /></label><label>Size<input id="customRacerScale" type="range" min="35" max="180" value="100" /></label><label>Left / right<input id="customRacerOffsetX" type="range" min="-300" max="300" value="0" /></label><label>Up / down<input id="customRacerOffsetY" type="range" min="-300" max="300" value="0" /></label></div>
               <div class="workshop-previews"><div><span>1024 × 1024 export</span><canvas id="customRacerCanvas" width="1024" height="1024"></canvas></div><div><span>Race-size preview</span><div class="track-preview"><img id="customRacerTrackPreview" alt="Custom racer preview on the current track" /></div></div></div>
-               <section class="saved-custom-racers" aria-labelledby="savedCustomRacersTitle"><div><h3 id="savedCustomRacersTitle">Saved custom Racers</h3><small>Delete artwork you no longer want on this player profile.</small></div><div id="savedCustomRacerList" class="saved-custom-racer-list"></div></section>
+               <section class="saved-custom-racers" aria-labelledby="savedCustomRacersTitle"><div><h3 id="savedCustomRacersTitle">Saved custom Racers</h3><small>Edit an existing racer or start with a new drawing.</small><button class="secondary compact" data-action="new-custom-racer">New racer</button></div><div id="savedCustomRacerList" class="saved-custom-racer-list"></div></section>
                <div class="workshop-actions"><p><strong>Private by default.</strong> Saved racers stay on this browser and belong to this player profile.</p><div><button class="secondary" data-action="add-another-racer">Save &amp; add another Racer</button><button class="primary" data-action="save-custom-racer">Save &amp; use this Racer</button></div></div>
             </div>
           </div>
@@ -536,7 +560,7 @@ At sunset, the youngest dinosaur finds a shortcut through the ferns.</pre>
                 <details data-help-entry><summary>Host Race of the Day or join with a room code</summary><div>
                   <p><strong>Local preview:</strong> These buttons only appear when your copy of the game supports classroom rooms. Try it in two tabs on the same computer, or use a shared address on a configured classroom network. A localhost address on one computer isn't shared with other computers.</p>
                   <ol><li><strong>Teacher:</strong> In Creator's Camp, choose <strong>Host a race</strong>. Select an enabled passage and check the built-in and custom racers you want to share (1–32 racers, one student per racer). Choose <strong>Open room</strong> and share the four-digit code privately.</li>
-                  <li><strong>Student:</strong> On the same game server, click <strong>Join race</strong> by the nickname field. Enter your nickname and code, click <strong>Join lobby</strong>, and choose an available dino.</li>
+                  <li><strong>Student:</strong> Classroom joining is currently unavailable. Use <a href="practice/">Practice Race</a> for a solo race with no nickname, room code, or online leaderboard.</li>
                   <li><strong>Start:</strong> The teacher clicks <strong>Start race</strong> after everyone has chosen. Wait for the shared countdown, then type in Strict mode. Positions show in the room standings as players finish.</li></ol>
                   <p>These races don't update solo progress or the public leaderboard. The teacher shares only the selected passage and portraits, and the room is temporary. If a code doesn't work, check that everyone is on the same server and that the teacher hasn't ended the room.</p>
                 </div></details>
@@ -567,6 +591,7 @@ At sunset, the youngest dinosaur finds a shortcut through the ferns.</pre>
       <p>This replaces all Dino Type Racer players and progress here. It does not merge them or change the online leaderboard. Export this browser first if you want to keep a copy, and close other game tabs before restoring.</p>
       <div class="dialog-actions"><button type="button" class="secondary" id="cancelRestore" autofocus>Cancel</button><button type="button" class="primary" id="confirmRestore">Replace saves and reopen</button></div>
     </dialog>
+    <p id="profileSaveStatus" role="status" hidden>Profile storage is unavailable. Latest profile changes last only in this tab.</p>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <script type="module" src="src/game-entry.js"></script>
   </body>

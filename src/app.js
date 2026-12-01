@@ -2,6 +2,9 @@ import { CONFIG, THEMES, STARTER_PASSAGES } from "./config.js";
 import { loadState, saveState } from "./storage.js";
 import { bindBrowserTransfer } from "./transfer-ui.js";
 import { bindClassroom } from "./classroom.js";
+import { bindAdventure } from "./adventure-ui.js";
+import { createTrailRace, drawTrailFrame, refreshTrailHud } from "./adventure-race.js";
+import { REWARDS, portrait as trailPortrait } from "./adventure.js";
 import { bindHelp } from "./help.js";
 import { clearFireworks, fireworksMotionReduced, playFireworks, prepareFireworksAudio } from "./victory-fireworks.js";
 import { choosePassage, exportPassages, importNumberedInspiredPassages, importPassages, normalizeText, validatePassage } from "./passages.js";
@@ -33,6 +36,9 @@ let manifest;
 let renderer;
 let audio;
 let currentScreen = "welcome";
+let adventure, adventureWorkshop=false;
+let requestedTrailScreen=null;
+const trailScreens=["adventure","sanctuary","trailResult"];
 let calibrationSession = null;
 let calibrationDeadline = null;
 let calibrationPausedAt = null;
@@ -82,13 +88,16 @@ let previewCharacterId = data.profile.characterId;
 let selectedCampaignId = data.campaigns?.[0]?.id || null;
 let campaignLevelIndex = 0;
 let customRacerSource = null;
+let customRacerOriginal=null, editingCustomId=null, editedArtwork=false;
 let customRacerCanvas = null;
 let customRacerGuideImage = null;
 const customRacerObjectUrls = new Map();
 const challengeOwnerTokens = new Map();
 
 async function init() {
-  const startInHelp = screenFromHash() === "help";
+  const initialScreen=screenFromHash();
+  if(!data.profile.name && trailScreens.includes(initialScreen))requestedTrailScreen="adventure";
+  const startInHelp = initialScreen === "help";
   const startInChallenge = screenFromHash() === "challenge";
   manifest = await fetch("assets/manifest.json").then((response) => response.json());
   await installBundledPassages();
@@ -103,6 +112,7 @@ async function init() {
   renderPassageList();
   if (startInHelp) showHelp({ historyMode: "replace", from: null });
   else if (startInChallenge && data.profile.name) showChallengeLobby({ historyMode: "replace" });
+  else if(trailScreens.includes(initialScreen) && data.profile.name) await adventure.open(initialScreen,"replace");
   else showDashboard({ historyMode: "replace" });
   $("#helpButton").disabled = false;
 }
@@ -211,6 +221,7 @@ function setActiveProfileName(name) {
   if (key !== profileKey()) {
     data.profile.challengeTypingMode = data.playerProfiles?.[key]?.profile?.challengeTypingMode === "flow" ? "flow" : "strict";
     const saved = data.playerProfiles?.[key]?.profile;
+    if(saved?.characterId || data.profile.characterId?.startsWith("custom-racer-"))data.profile.characterId=saved?.characterId||"nova";
     data.profile.challengeLobbySeen = saved?.challengeLobbySeen === true;
     data.profile.challengeRivalWpm = validRivalWpm(saved?.challengeRivalWpm) ? Number(saved.challengeRivalWpm) : 40;
     data.profile.rotateChallengeStories = saved?.rotateChallengeStories !== false;
@@ -262,12 +273,16 @@ function loadPlayerProfile(name) {
   return true;
 }
 
-function persist() {
+function persist({required=false}={}) {
   data.selectedPassageId = selectedPassageId;
   data.selectedPassageCategory = selectedPassageCategory;
   saveActiveProfileLibrary();
   saveActivePlayerProfile();
-  saveState(data);
+  try{saveState(data);$("#profileSaveStatus").hidden=true;}
+  catch(error){
+    $("#profileSaveStatus").hidden=false;
+    if(required)throw error;
+  }
 }
 
 function campaignAssets() {
@@ -366,6 +381,7 @@ async function prepareCustomRacerGuide() {
 }
 function resetCustomRacerWorkshop() {
   customRacerSource = null; customRacerCanvas = null;
+  customRacerOriginal=null;editingCustomId=null;editedArtwork=false;
   $("#customRacerFile").value = "";
   $("#customRacerName").value = `${data.profile.name || "My"}'s Racer ${customRacerEntries().length + 1}`;
   $("#customRacerMode").value = "alpha"; $("#customRacerTolerance").value = 70; $("#customRacerScale").value = 100; $("#customRacerOffsetX").value = 0; $("#customRacerOffsetY").value = 0;
@@ -380,32 +396,78 @@ async function renderRacerWorkshopPreview() {
 async function showRacerWorkshop() {
   if (!data.entitlements?.creator) { data.entitlements ||= {}; data.entitlements.creator=true; persist(); toast("Creator preview enabled on this browser."); }
   await prepareCustomRacerGuide(); resetCustomRacerWorkshop(); renderSavedCustomRacers(); showScreen("racerWorkshop");
+  if(adventureWorkshop){
+    const selected=customRacerEntries().find(r=>customRacerId(profileKey(),r.id==="legacy"?"":r.id)===adventure.state?.racer);
+    if(selected)await editSavedRacer(selected.id).catch(()=>{$("#customRacerError").textContent="Choose artwork to relink this racer.";});
+  }
+}
+async function editSavedRacer(id){
+  const meta=customRacerEntries().find(r=>r.id===id);
+  if(!meta)return;
+  resetCustomRacerWorkshop();editingCustomId=id;
+  $("#customRacerName").value=meta.name;
+  const key=meta.assetKey||customRacerAssetKey(profileKey(),id);
+  const source=meta.sourceKey?await loadCustomRacerAsset(meta.sourceKey):null;
+  const file=source||await loadCustomRacerAsset(key);
+  if(!file){$("#customRacerError").textContent="Choose an image to relink this saved racer.";return;}
+  for(const [control,value] of Object.entries(meta.controls||{}))if(["Mode","Tolerance","Scale","OffsetX","OffsetY"].includes(control))$("#customRacer"+control).value=value;
+  await loadRacerArtwork(file);
+  if(!source){
+    // Legacy profiles have a finished, anchored PNG. Keep that exact bitmap on a name-only edit.
+    customRacerCanvas=document.createElement("canvas");customRacerCanvas.width=customRacerCanvas.height=1024;
+    customRacerCanvas.getContext("2d").drawImage(customRacerSource,0,0,1024,1024);
+    $("#customRacerTrackPreview").src=customRacerCanvas.toDataURL();
+    const canvas=$("#customRacerCanvas"),ctx=canvas.getContext("2d");ctx.clearRect(0,0,1024,1024);ctx.drawImage(customRacerCanvas,0,0);drawWorkshopGuides(canvas);
+  }
+  editedArtwork=false;
 }
 async function loadRacerArtwork(file) {
   const error=validateRacerFile(file); $("#customRacerError").textContent=error; if(error)return;
-  const url=URL.createObjectURL(file), image=new Image(); image.onload=async()=>{customRacerSource=image;await renderRacerWorkshopPreview();URL.revokeObjectURL(url);}; image.onerror=()=>{$("#customRacerError").textContent="That image could not be opened.";URL.revokeObjectURL(url);}; image.src=url;
+  const url=URL.createObjectURL(file), image=new Image();
+  try{image.src=url;await image.decode();customRacerOriginal=file;customRacerSource=image;editedArtwork=true;await renderRacerWorkshopPreview();}
+  catch{$("#customRacerError").textContent="That image could not be opened.";}finally{URL.revokeObjectURL(url);}
 }
 async function saveCustomRacer({ addAnother = false } = {}) {
   if(!customRacerCanvas){toast("Choose artwork before saving your Racer.");return;}
-  const blob=await new Promise(resolve=>customRacerCanvas.toBlob(resolve,"image/png")), key=profileKey(), id=`racer-${Date.now().toString(36)}`, assetKey=customRacerAssetKey(key,id); await saveCustomRacerAsset(assetKey,blob);
-  const racers=customRacerEntries(key).map((racer)=>({ ...racer, assetKey:racer.assetKey || customRacerAssetKey(key,racer.id) }));
-  const metadata={id,assetKey,name:$("#customRacerName").value.trim()||"My Racer",width:1024,height:1024,anchor:CUSTOM_RACER_ANCHOR,updatedAt:new Date().toISOString()};
-  racers.push(metadata); data.customRacersByProfile ||= {}; data.customRacersByProfile[key]=racers; data.profile.characterId=customRacerId(key,id); persist(); await hydrateCustomRacer(); renderCharacters(); renderCreatorStudio(); renderSavedCustomRacers();
+  const key=profileKey(),racers=customRacerEntries(key),old=racers.find(r=>r.id===editingCustomId);
+  const id=old?.id||`racer-${Date.now().toString(36)}`;
+  const controls=Object.fromEntries(["Mode","Tolerance","Scale","OffsetX","OffsetY"].map(k=>[k,$("#customRacer"+k).value]));
+  const metadata={...old,id,name:$("#customRacerName").value.trim()||"My Racer",controls,width:1024,height:1024,anchor:CUSTOM_RACER_ANCHOR,updatedAt:new Date().toISOString()};
+  const previousId=data.profile.characterId;
+  const staged=[];
+  try{
+    if(!old || editedArtwork){
+      const keyBase=customRacerAssetKey(key,id)+"-"+Date.now().toString(36);
+      const blob=await new Promise(resolve=>customRacerCanvas.toBlob(resolve,"image/png"));
+      metadata.assetKey=keyBase;metadata.sourceKey=keyBase+"-source";
+      await saveCustomRacerAsset(keyBase,blob);staged.push(keyBase);
+      await saveCustomRacerAsset(metadata.sourceKey,customRacerOriginal);staged.push(metadata.sourceKey);
+    }
+    data.customRacersByProfile[key]=old?racers.map(r=>r.id===id?metadata:r):[...racers,metadata];
+    data.profile.characterId=customRacerId(key,id==="legacy"?"":id);persist({required:true});
+  }catch{
+    data.customRacersByProfile[key]=racers;data.profile.characterId=previousId;saveActivePlayerProfile();
+    await Promise.allSettled(staged.map(deleteCustomRacerAsset));$("#customRacerError").textContent="The racer could not be saved. Your previous artwork is still available.";return;
+  }
+  if(old && staged.length)await Promise.allSettled([old.assetKey||customRacerAssetKey(key,id),old.sourceKey].filter(Boolean).map(deleteCustomRacerAsset));
+  await hydrateCustomRacer();renderCharacters();renderCreatorStudio();renderSavedCustomRacers();
   if(addAnother){toast(`${metadata.name} saved. Add the next Racer.`);resetCustomRacerWorkshop();return;}
-  toast(`${metadata.name} saved and selected.`); showDashboard();
+  toast(`${metadata.name} saved and selected.`);
+  if(adventureWorkshop)await adventure.chooseDrawing(data.profile.characterId);
+  else showDashboard();
 }
 function renderSavedCustomRacers() {
   const key=profileKey(), racers=customRacerEntries(key);
   $("#savedCustomRacerList").innerHTML=racers.length?racers.map((racer)=>{
     const racerKey=racer.id==="legacy"?"":racer.id, characterId=customRacerId(key,racerKey), character=manifest.characters.find((item)=>item.id===characterId), selected=data.profile.characterId===characterId;
-    return `<article class="saved-racer-card"><img src="${escapeHtml(character?.portrait||"")}" alt=""><div><strong>${escapeHtml(racer.name)}</strong><small>${selected?"Currently selected":"Saved on this browser"}</small></div><button class="danger compact" type="button" data-action="delete-custom-racer" data-racer-id="${escapeHtml(racer.id)}">Delete</button></article>`;
+    return `<article class="saved-racer-card"><img src="${escapeHtml(character?.portrait||"")}" alt=""><div><strong>${escapeHtml(racer.name)}</strong><small>${selected?"Currently selected":"Saved on this browser"}</small></div><button class="secondary compact" type="button" data-action="edit-custom-racer" data-racer-id="${escapeHtml(racer.id)}">Edit</button><button class="danger compact" type="button" data-action="delete-custom-racer" data-racer-id="${escapeHtml(racer.id)}">Delete</button></article>`;
   }).join(""):`<p class="saved-racer-empty">No custom Racers saved yet.</p>`;
 }
 async function deleteSavedCustomRacer(racerId) {
   const key=profileKey(), racers=customRacerEntries(key), racer=racers.find((item)=>item.id===racerId); if(!racer)return;
   if(!window.confirm(`Delete ${racer.name}? This removes the Racer artwork from this browser.`))return;
   const racerKey=racer.id==="legacy"?"":racer.id, characterId=customRacerId(key,racerKey), assetKey=racer.assetKey||customRacerAssetKey(key,racer.id);
-  try{await deleteCustomRacerAsset(assetKey);}catch{/* Metadata still needs to be removable when IndexedDB is unavailable. */}
+  await Promise.allSettled([assetKey,racer.sourceKey].filter(Boolean).map(deleteCustomRacerAsset));
   data.customRacersByProfile[key]=racers.filter((item)=>item.id!==racerId);
   if(data.profile.characterId===characterId)data.profile.characterId="nova";
   persist(); await hydrateCustomRacer(); renderCharacters(); renderCreatorStudio(); renderSavedCustomRacers(); toast(`${racer.name} deleted.`);
@@ -461,6 +523,7 @@ function screenTitle(name) {
 }
 
 function showScreen(name, { historyMode = "push" } = {}) {
+  if(currentScreen==="racerWorkshop" && name!=="racerWorkshop")adventureWorkshop=false;
   const enteringPodium = name === "podium" && currentScreen !== name;
   if (currentScreen !== name) {
     if (currentScreen === "podium") clearFireworks($("#podiumStage"));
@@ -566,9 +629,11 @@ function restoreScreenFromHistory(screen) {
     if (currentScreen === "race" && screen !== "race" && raceActive) pauseRace(true);
     if (screen === "dashboard") showDashboard({ preserveRace: raceActive });
     else if (screen === "challenge") showChallengeLobby();
+    else if(trailScreens.includes(screen))void adventure.open(screen,"replace");
     else if (screen === "library") showLibrary();
     else if (screen === "results") showFinishScreen();
     else if (screen === "podium" && championship?.rounds?.length) renderPodium();
+    else if(screen==="race" && raceSetup?.trail && !raceActive)void adventure.open(adventure.state?.last?"trailResult":"adventure","replace");
     else if (screen === "race" && raceSession) {
       showScreen("race");
       cancelAnimationFrame(raceFrame);
@@ -597,7 +662,7 @@ function discardTimedChallenge() {
 function showDashboard({ preserveRace = false, historyMode = "push" } = {}) {
   cancelAnimationFrame(calibrationFrame);
   clearTimeout(raceFinishTimer);
-  if (discardTimedChallenge()) preserveRace = false;
+  if(discardTimedChallenge() || raceSetup?.trail){preserveRace=false;raceActive=false;cancelAnimationFrame(raceFrame);}
   if (!preserveRace) raceActive = false;
   $("#dashboardName").textContent = data.profile.name || "Racer";
   $("#dashboardPlayerName").value = data.profile.name || "";
@@ -632,7 +697,7 @@ function showDashboard({ preserveRace = false, historyMode = "push" } = {}) {
     if (needsPlayerName) allowed = inProfile;
     else if (needsStartingPace) allowed = inProfile || inCalibration;
     else if (needsSettingsConfirmation) allowed = inProfile || inCalibration || inSettings;
-    control.disabled = !allowed && !control.closest(".browser-transfer") && control.id !== "joinDailyRace";
+    control.disabled = control.id === "joinDailyRace" || (!allowed && !control.closest(".browser-transfer"));
   });
   calibrationControls.setAttribute("aria-disabled", String(needsPlayerName));
   $("#startChampionshipButton").classList.toggle("attention-blink", Boolean(data.profile.calibration) && data.profile.setupSettingsConfirmed === true && data.profile.startHintSeen !== true);
@@ -741,7 +806,7 @@ function renderTyping(card, session) {
   }
   const characters = copy._typingCharacters || [];
   const focusKeys = card.id === "raceTyping" ? new Set(raceSetup?.focusKeys || activeFocusKeys()) : new Set();
-  const incremental = card.id === "raceTyping" && raceSetup?.timedChallenge && copy._typingSession === session;
+  const incremental = card.id === "raceTyping" && (raceSetup?.timedChallenge || raceSetup?.trail) && copy._typingSession === session;
   const from = incremental ? Math.min(copy._typingIndex, session.index) : 0;
   const to = incremental ? Math.min(characters.length, Math.max(copy._typingIndex, session.index) + 1) : characters.length;
   for (let index = from; index < to; ++index) {
@@ -825,7 +890,8 @@ function selectChallengeTypingMode(mode) {
 function renderCharacters() {
   if (!manifest) return;
   const selected = manifest.characters.find((character) => character.id === data.profile.characterId) || manifest.characters[0];
-  if (selected && data.profile.characterId !== selected.id) data.profile.characterId = selected.id;
+  const missingUpload=customRacerEntries().some(r=>customRacerId(profileKey(),r.id==="legacy"?"":r.id)===data.profile.characterId);
+  if(selected && data.profile.characterId!==selected.id && !missingUpload)data.profile.characterId=selected.id;
   if (!manifest.characters.some((character) => character.id === previewCharacterId)) previewCharacterId = selected?.id;
   const preview = manifest.characters.find((character) => character.id === previewCharacterId) || selected;
   $("#selectedRunnerPreview").innerHTML = selected ? `<img src="${selected.portrait}" alt=""><div><span>Selected racer</span><strong>${escapeHtml(selected.displayName)}</strong><small>${manifest.characters.length} racer${manifest.characters.length === 1 ? "" : "s"} available</small><button class="secondary compact runner-more-button" data-action="open-runners">More racers</button></div>` : "";
@@ -1258,6 +1324,8 @@ function startRace({ roundNumberOverride = null, timedChallenge = false } = {}) 
   }
   if (timedChallenge && currentScreen === "challenge" && !$("#challengeRivalWpm").reportValidity()) return;
   clearTimeout(raceFinishTimer);
+  $("#trailHud").hidden=true;
+  $("#raceScreen").removeAttribute("data-trail-race");
   if (!timedChallenge && !championship) { startChampionship(); return; }
   const roundNumber = timedChallenge ? 1 : (roundNumberOverride || championship.rounds.length + 1);
   const story = timedChallenge ? takeChallengeStory(data.profile) : null;
@@ -1305,6 +1373,8 @@ function startRace({ roundNumberOverride = null, timedChallenge = false } = {}) 
 
 function mountRace(showFirstRaceHelp) {
   renderTyping($("#raceTyping"), raceSession);
+  $$("#raceTyping .trail-marked").forEach(w=>w.classList.remove("trail-marked"));
+  if(raceSetup.trail?.ability==="cinderjaw")$$("#raceTyping .typing-word")[raceSession.markedWord]?.classList.add("trail-marked");
   $("#raceTyping").classList.add("typing-locked");
   $("#raceTyping").setAttribute("aria-disabled", "true");
   showScreen("race");
@@ -1347,6 +1417,20 @@ function beginPreparedCountdown() {
   $("#countdown").textContent = "3";
 }
 
+function launchTrailRace(attempt,appearance){
+  clearTimeout(raceFinishTimer);
+  const c=attempt.course;
+  raceSetup={mode:"adventure",trail:attempt,passage:{id:c.passageId,text:c.text,title:c.title},trackId:c.track,focusKeys:[]};
+  const field=createTrailRace(attempt,appearance,data.profile.name,manifest,renderer);
+  raceSession=field.session;racePlayer=field.player;raceRacers=field.rivals;
+  mountRace(false);
+}
+function trailBoost(){
+  if(raceActive && raceSetup?.trail && racePausedAt===null && raceSession.boost(performance.now())){
+    refreshTrailHud(raceSession);$("#raceTyping").focus({preventScroll:true});
+  }
+}
+
 function beginStartingPace() {
   const name = $("#dashboardPlayerName").value.trim();
   if (!name) { toast("Enter your racer nickname first."); $("#dashboardPlayerName").focus(); return; }
@@ -1371,6 +1455,13 @@ function updateRace(now) {
     raceFrame = requestAnimationFrame(updateRace); return;
   }
   if (!$("#countdown").classList.contains("hidden")) { $("#countdown").classList.add("hidden"); $("#raceTyping").classList.remove("typing-locked"); $("#raceTyping").setAttribute("aria-disabled", "false"); $("#raceHint").textContent = `${raceTypingModeHint()} ${raceTypingInstruction()}`; audio.play("start"); $("#raceTyping").focus({ preventScroll: raceSetup.timedChallenge }); }
+  if(raceSetup.trail){
+    if(drawTrailFrame(raceSession,racePlayer,raceRacers,renderer,now)){
+      raceActive=false;audio.pauseMusic({reset:true});audio.play("finish");$("#raceTyping").setAttribute("aria-disabled","true");
+      void adventure.finish(raceSetup.trail,raceSession.summary()).catch(e=>toast(e.message));
+    }else raceFrame=requestAnimationFrame(updateRace);
+    return;
+  }
   if (raceSetup.timedChallenge) {
     const remaining = raceSession.remaining(now);
     if (remaining <= 0) { finishTimedChallenge(now); return; }
@@ -1556,7 +1647,7 @@ function resumeRace() {
 }
 
 function debugFinishRaceFirst() {
-  if (!raceActive || currentScreen !== "race" || !raceSession || raceSetup?.timedChallenge) return;
+  if (!raceActive || currentScreen !== "race" || !raceSession || raceSetup?.timedChallenge || raceSetup?.trail) return;
   const now = performance.now();
   const targetWpm = Math.max(5, data.profile.calibration?.wpm || 35);
   const simulatedSeconds = Math.max(8, (raceSession.text.length / 5) / targetWpm * 60);
@@ -1750,7 +1841,7 @@ function renderMistakeStats(result, scope = "race") {
   $("#mistakeContexts").innerHTML = mistakes.length ? mistakes.slice(0, 20).map((mistake) => `<div><code>${escapeHtml(mistakeContext(mistake, result))}</code><span>Race ${escapeHtml(mistake.roundNumber || result.roundNumber || 1)} - ${escapeHtml(mistake.passageTitle || result.passageTitle || "Passage")} - pressed <kbd>${escapeHtml(keyLabel(mistake.typed))}</kbd> at ${mistake.time.toFixed(1)}s</span></div>`).join("") + (mistakes.length > 20 ? `<small>Showing the first 20 of ${mistakes.length} mistakes.</small>` : "") : `<p class="mistake-empty">Nothing to review - excellent accuracy.</p>`;
 }
 
-function commitDashboardProfile(name, { toastMessage = true } = {}) {
+async function commitDashboardProfile(name, { toastMessage = true } = {}) {
   if (!name) return;
   const previousName = data.profile.name;
   if (previousName && profileKey(previousName) !== profileKey(name)) saveActiveProfileLibrary(previousName);
@@ -1759,6 +1850,7 @@ function commitDashboardProfile(name, { toastMessage = true } = {}) {
   if (data.profile.calibration) data.profile.calibration.playerName = name;
   loadActiveProfileLibrary(name);
   $("#dashboardName").textContent = name;
+  if(profileKey(previousName)!==profileKey(name))await hydrateCustomRacer();
   persist();
   showDashboard();
   if (toastMessage) toast(`Player saved: ${name}`);
@@ -1781,11 +1873,12 @@ async function saveDashboardProfile(event) {
   event.preventDefault();
   const input = $("#dashboardPlayerName");
   const button = $("#saveDashboardPlayer");
-  const status = $("#nicknameAvailability");
   const name = input.value.trim();
   if (!name || button.disabled) return;
+  button.disabled = true;
   const newPlayer = !data.profile.name;
-  commitDashboardProfile(name);
+  try { await commitDashboardProfile(name); } finally { button.disabled = false; }
+  if(requestedTrailScreen){requestedTrailScreen=null;await adventure.open();return;}
   if (newPlayer && data.profile.name) $("#challengeButton").focus({ preventScroll: true });
 }
 
@@ -1832,11 +1925,11 @@ function closeProfilePicker() {
   $("#playerPickerDialog").close();
 }
 
-function saveProfileFromPicker() {
+async function saveProfileFromPicker() {
   const name = $("#playerPickerInput").value.trim();
   if (!name) { toast("Enter a player name first."); return; }
   $("#dashboardPlayerName").value = name;
-  commitDashboardProfile(name);
+  await commitDashboardProfile(name);
   closeProfilePicker();
 }
 
@@ -2146,6 +2239,13 @@ function handleTypingKey(event) {
   if (currentScreen === "results" && event.key === "Enter" && event.target === $("#nextRaceButton") && !$("#nextRaceButton").classList.contains("hidden") && !$("#nextRaceButton").disabled) { event.preventDefault(); nextRace(); return; }
   if (!["calibration", "race"].includes(currentScreen) || event.ctrlKey || event.metaKey || event.altKey || event.target.matches("input, textarea, select")) return;
   if (event.key === "Escape" && currentScreen === "race") { event.preventDefault(); pauseRace(); return; }
+  if(currentScreen==="race" && raceSetup?.trail){
+    if(!raceActive || event.target.closest("button,dialog") || racePausedAt!==null)return;
+    const key=adventure.state?.boostKey;
+    if(key && event.key===key && event.target.closest("#raceTyping") && !event.shiftKey && raceSession.debt && !raceSession.boosted){
+      event.preventDefault();trailBoost();return;
+    }
+  }
   if (event.key === "Backspace") {
     event.preventDefault();
     if (currentScreen === "calibration") { calibrationSession.backspace(); renderTyping($("#calibrationTyping"), calibrationSession); }
@@ -2159,6 +2259,7 @@ function handleTypingKey(event) {
     const correct = calibrationSession.type(event.key, now); audio.play(correct ? "key" : "error"); renderTyping($("#calibrationTyping"), calibrationSession);
   } else if (raceActive && racePausedAt === null && now >= raceCountdownEnd) {
     const correct = raceSession.type(event.key, now); registerPlayerKeyHit(now); audio.play(correct ? "key" : "error"); renderTyping($("#raceTyping"), raceSession);
+    if(raceSetup.trail)refreshTrailHud(raceSession);
   }
 }
 
@@ -2178,8 +2279,31 @@ function bindEvents() {
     document.addEventListener(event, prepareFireworksAudio, { capture: true, once: true });
   }
   bindHelp($("#helpScreen"));
-  bindClassroom({ passages: () => data.passages.filter(p => p.enabled !== false), racers: () => manifest.characters, nickname: () => $("#dashboardPlayerName").value.trim() || data.profile.name });
-  bindBrowserTransfer({ getState: () => structuredClone(data), readAsset: loadCustomRacerAsset, writeAsset: saveCustomRacerAsset, removeAsset: deleteCustomRacerAsset, commit: saveState });
+  adventure=bindAdventure({
+    profile:()=>({key:profileKey(),name:data.profile.name,racer:data.profile.characterId,mode:data.settings.raceTypingMode,baseline:data.profile.calibration?.wpm||0}),
+    characters:()=>manifest.characters, show:showScreen,launch:launchTrailRace,notice:toast,imported:()=>data.adventureArchive,
+    workshop:()=>{adventureWorkshop=true;void showRacerWorkshop();},
+    canOpen:()=>{
+      if(raceActive && !raceSetup?.trail){toast("Resume or finish the current race first.");return false;}
+      if(raceSetup?.trail){raceActive=false;cancelAnimationFrame(raceFrame);}
+      return true;
+    }
+  });
+  $("#trailBoost").addEventListener("click",trailBoost);
+  bindClassroom({
+    passages:()=>data.passages.filter(p=>p.enabled!==false), racers:()=>manifest.characters,
+    nickname:()=>$("#dashboardPlayerName").value.trim()||data.profile.name,
+    selectedRacer:()=>adventure.loadout(),
+    roomRacers:()=>[...manifest.characters.filter(c=>!c.custom),...REWARDS.map(r=>({id:r.id,displayName:r.name,portrait:trailPortrait(r.id),captured:true}))]
+  });
+  bindBrowserTransfer({
+    getState:()=>structuredClone(data),readAsset:loadCustomRacerAsset,writeAsset:saveCustomRacerAsset,removeAsset:deleteCustomRacerAsset,
+    exportState:async()=>{
+      const keys=[...new Set([...Object.keys(data.playerProfiles||{}),profileKey()])];
+      return {...structuredClone(data),adventureArchive:{profiles:await adventure.exportProfiles(keys)}};
+    },
+    commit:next=>{next.adventureArchive={generation:crypto.randomUUID(),profiles:next.adventureArchive?.profiles||{}};saveState(next);}
+  });
   $("#dashboardProfileForm").addEventListener("submit", saveDashboardProfile);
   $("#dashboardPlayerName").addEventListener("input", event => {
     $("#dashboardScreen").classList.toggle("nickname-entered", Boolean(event.target.value.trim()));
@@ -2196,7 +2320,7 @@ function bindEvents() {
   $("#passageForm").addEventListener("submit", savePassage);
   $("#campaignForm").addEventListener("submit", saveCampaignEditor);
   $("#customRacerFile").addEventListener("change", (event) => { const file=event.target.files?.[0]; if(file) void loadRacerArtwork(file); });
-  ["customRacerMode","customRacerTolerance","customRacerScale","customRacerOffsetX","customRacerOffsetY"].forEach(id=>$("#"+id).addEventListener("input",()=>void renderRacerWorkshopPreview()));
+  ["customRacerMode","customRacerTolerance","customRacerScale","customRacerOffsetX","customRacerOffsetY"].forEach(id=>$("#"+id).addEventListener("input",()=>{editedArtwork=true;void renderRacerWorkshopPreview();}));
   $("#passageText").addEventListener("input", () => $("#passageLength").textContent = `${normalizeText($("#passageText").value).length} characters`);
   $("#importFile").addEventListener("change", async (event) => { const file = event.target.files[0]; if (!file) return; try { const incoming = importPassages(await file.text()); const map = new Map(data.passages.map((item) => [item.id, item])); incoming.forEach((item) => map.set(item.id, item)); data.passages = [...map.values()]; selectedPassageCategory = incoming[0].category || selectedPassageCategory; selectedPassageId = incoming[0].id; persist(); renderPassageGroupControl(); editPassage(incoming[0].id); toast(`Imported ${incoming.length} passage${incoming.length === 1 ? "" : "s"} into ${selectedPassageCategory}.`); } catch (error) { toast(error.message); } event.target.value = ""; });
   document.addEventListener("keydown", handleTypingKey);
@@ -2214,6 +2338,8 @@ function bindEvents() {
     if (action === "library") showLibrary();
     if (action === "creator") showCreator();
     if (action === "racer-workshop") void showRacerWorkshop();
+    if(action==="new-custom-racer")resetCustomRacerWorkshop();
+    if(action==="edit-custom-racer")void editSavedRacer(event.target.closest("[data-racer-id]").dataset.racerId).catch(()=>{$("#customRacerError").textContent="Stored artwork is unavailable. Choose an image to relink this racer.";});
     if (action === "save-custom-racer") void saveCustomRacer();
     if (action === "add-another-racer") void saveCustomRacer({ addAnother: true });
     if (action === "delete-custom-racer") { const racerId=event.target.closest("[data-racer-id]")?.dataset.racerId; if(racerId)void deleteSavedCustomRacer(racerId); }
@@ -2254,7 +2380,10 @@ function bindEvents() {
     if (action === "accept-runner") { data.profile.characterId = previewCharacterId; persist(); renderCharacters(); $("#runnerDialog").close(); toast(`Racer selected: ${manifest.characters.find((item) => item.id === previewCharacterId)?.displayName || previewCharacterId}.`); }
     if (action === "pause") pauseRace();
     if (action === "resume") resumeRace();
-    if (action === "restart-race") startRace({ timedChallenge: raceSetup?.timedChallenge });
+    if (action === "restart-race") {
+      if(raceSetup?.trail)void adventure.restart(raceSetup.trail.course.placement,raceSetup.trail.course.encounter);
+      else startRace({ timedChallenge: raceSetup?.timedChallenge });
+    }
     if (action === "start-timed-challenge") startRace({ timedChallenge: true });
     if (action === "challenge-lobby") showChallengeLobby();
     if (action === "use-challenge-pace") useChallengePace();

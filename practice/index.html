@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <base href="../">
+  <title>Practice Race · Dino Type Racer</title>
+  <link rel="stylesheet" href="src/practice.css">
+</head>
+<body>
+  <main>
+    <header><a href="./" aria-label="Dino Type Racer: leave practice and open Race Setup">DR</a><div><small>Dino Type Racer</small><h1>Practice Race</h1></div></header>
+    <p>No nickname needed. This race doesn’t use the leaderboard or save your results.</p>
+    <canvas width="1530" height="724" aria-label="Your dinosaur is in the bottom lane, racing four computer rivals."></canvas>
+    <section aria-label="Typing practice">
+      <p id="passage"><span id="done"></span><mark id="next"></mark><span id="rest"></span></p>
+      <label for="letters">Type the highlighted letter</label>
+      <input id="letters" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-describedby="hint" disabled>
+      <p id="hint" role="status">Loading the track…</p>
+      <output id="stats" aria-live="off"></output>
+      <button id="again" hidden>Race again</button>
+    </section>
+    <noscript>Turn on JavaScript to race. No account is required.</noscript>
+  </main>
+  <script type="module" src="src/practice.js"></script>
+</body>
+</html>

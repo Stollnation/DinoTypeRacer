@@ -6,7 +6,8 @@ module.exports=async function localGame(context){
   await context.route('**/*',async route=>{
     const url=new URL(route.request().url());
     if(url.hostname!=='127.0.0.1')return route.abort();
-    const file=path.resolve(root,'.'+(url.pathname==='/'?'/index.html':decodeURIComponent(url.pathname)));
+    const pathname=decodeURIComponent(url.pathname);
+    const file=path.resolve(root,'.'+(pathname.endsWith('/')?pathname+'index.html':pathname));
     const body=file.startsWith(root+path.sep)?await fs.readFile(file).catch(()=>null):null;
     return route.fulfill({status:body?200:404,body:body||'',contentType:mime[path.extname(file).slice(1)]||'application/octet-stream'});
   });
